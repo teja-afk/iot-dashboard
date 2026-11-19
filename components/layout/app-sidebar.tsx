@@ -13,38 +13,41 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { GalleryVerticalEndIcon, LayoutDashboardIcon, DatabaseIcon, FuelIcon, CableIcon, ListChecksIcon } from "lucide-react";
+import { GalleryVerticalEndIcon, LayoutDashboardIcon, DatabaseIcon, FuelIcon, CableIcon, ListChecksIcon, BarChart3Icon } from "lucide-react";
 
-const data = {
-  navMain: [
-    {
-      title: "Station Overview",
-      url: "/",
-      icon: <LayoutDashboardIcon />,
-      isActive: true,
-    },
-    {
-      title: "Tanks",
-      url: "/tanks",
-      icon: <DatabaseIcon />,
-    },
-    {
-      title: "Dispensers",
-      url: "/dispensers",
-      icon: <FuelIcon />,
-    },
-    {
-      title: "Nozzles",
-      url: "/nozzles",
-      icon: <CableIcon />,
-    },
-    {
-      title: "Error code list",
-      url: "/error-codes",
-      icon: <ListChecksIcon />,
-    },
-  ],
-};
+const navMain = [
+  {
+    title: "Dashboard",
+    url: "/dashboard",
+    icon: <BarChart3Icon />,
+    isActive: true,
+  },
+  {
+    title: "Station Overview",
+    url: "/",
+    icon: <LayoutDashboardIcon />,
+  },
+  {
+    title: "Tanks",
+    url: "/tanks",
+    icon: <DatabaseIcon />,
+  },
+  {
+    title: "Dispensers",
+    url: "/dispensers",
+    icon: <FuelIcon />,
+  },
+  {
+    title: "Nozzles",
+    url: "/nozzles",
+    icon: <CableIcon />,
+  },
+  {
+    title: "Error code list",
+    url: "/error-codes",
+    icon: <ListChecksIcon />,
+  },
+];
 
 export function AppSidebar({
   stationCount,
@@ -78,7 +81,7 @@ export function AppSidebar({
       </SidebarHeader>
       <SidebarContent>
         <NavMain
-          items={data.navMain}
+          items={navMain}
           counts={{ station: stationCount, tank: tankCount, dispenser: dispenserCount, nozzle: nozzleCount }}
         />
       </SidebarContent>

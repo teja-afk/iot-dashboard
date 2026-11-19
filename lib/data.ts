@@ -689,6 +689,37 @@ export async function countStations(): Promise<number> {
   return database.collection<StationDocument>("stations").countDocuments();
 }
 
+export async function countStationsOnline(): Promise<number> {
+  const database = await getMongoDatabase();
+  return database.collection<StationDocument>("stations").countDocuments({
+    $or: [{ activeStatus: true }, { activeStatus: 1 }],
+  });
+}
+
+export async function countStationsOffline(): Promise<number> {
+  const database = await getMongoDatabase();
+  return database.collection<StationDocument>("stations").countDocuments({
+    $and: [
+      { activeStatus: { $ne: true } },
+      { activeStatus: { $ne: 1 } },
+    ],
+  });
+}
+
+export async function listStationsByStatus(
+  active: boolean,
+): Promise<StationRecord[]> {
+  const database = await getMongoDatabase();
+  const filter = active
+    ? { $or: [{ activeStatus: true }, { activeStatus: 1 }] }
+    : { $and: [{ activeStatus: { $ne: true } }, { activeStatus: { $ne: 1 } }] };
+  const documents = await database
+    .collection<StationDocument>("stations")
+    .find(filter)
+    .toArray();
+  return documents.map(mapStation);
+}
+
 export async function countTanks(input?: OutletId | string): Promise<number> {
   const database = await getMongoDatabase();
   return database.collection<TankDocument>("tanks").countDocuments(
