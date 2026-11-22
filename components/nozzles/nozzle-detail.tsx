@@ -23,7 +23,7 @@ export default async function NozzleDetailPage({
   const [transactions, errorLogs, cpuSpecs] = await Promise.all([
     listDispenserTransactions(nozzle.dispenserSerial, outletId),
     listErrorLogs(nozzle.dispenserSerial, nozzle.nozzleNumber, outletId),
-    listCpuSpecs(nozzle.dispenserSerial, nozzle.nozzleNumber, outletId),
+    listCpuSpecs(nozzle.dispenserSerial, undefined, outletId),
   ]);
 
   const filteredTransactions = transactions.filter(
@@ -214,13 +214,13 @@ export default async function NozzleDetailPage({
             <Card className="gap-0 border-[#dce9e5] py-0">
               <CardHeader className="border-b border-[#edf3f0] py-4">
                 <CardTitle className="flex items-center gap-2 text-base text-[#17352f]">
-                  <Cpu aria-hidden="true" className="size-4" /> CPU specification
+                  <Cpu aria-hidden="true" className="size-4" /> Dispenser CPU specification
                 </CardTitle>
-                <CardDescription>ReadCPUSpecificationWithNewSrNo records for this dispenser and nozzle.</CardDescription>
+                <CardDescription>CPU specifications recorded for dispenser {nozzle.dispenserSerial}.</CardDescription>
               </CardHeader>
               <CardContent className="py-5">
                 {cpuSpecs.length === 0 ? (
-                  <p className="text-sm text-slate-500">No CPU specifications recorded for this nozzle.</p>
+                  <p className="text-sm text-slate-500">No CPU specifications recorded for this dispenser.</p>
                 ) : (
                   <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
                     {cpuSpecs.slice(0, 3).map((spec) => (

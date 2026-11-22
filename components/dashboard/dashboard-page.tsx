@@ -17,6 +17,7 @@ import type { StationAnalytics } from "@/types";
 import {
   DispensersChart,
   TankCompositionChart,
+  StationActivityChart,
   TransactionsChart,
   VolumeChart,
   HourlyActivityChart,
@@ -268,7 +269,7 @@ export function DashboardPage({ analytics }: { analytics: StationAnalytics }) {
         <ComparisonCard comparison={comparison} />
 
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <TransactionsChart daily={daily} />
+          <StationActivityChart daily={daily} />
           <VolumeChart daily={daily} />
           <SalesChart daily={daily} />
           {hourly && hourly.length > 0 ? (

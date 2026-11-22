@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   ResponsiveContainer,
   LineChart,
@@ -21,9 +22,16 @@ import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from "@/components/ui/chart";
 import { getFuelColor } from "@/lib/fuel-colors";
 
 const COLORS = {
@@ -48,7 +56,7 @@ type CustomTooltipProps = {
 
 function EmptyChart({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex h-[220px] items-center justify-center text-xs text-slate-400">
+    <div className="flex h-55 items-center justify-center text-xs text-slate-400">
       {children}
     </div>
   );
@@ -81,6 +89,87 @@ export function ChartCard({
 function downsample<T>(arr: T[], max = 24): T[] {
   if (arr.length <= max) return arr;
   return arr.map((_, i) => arr[Math.round(((arr.length - 1) * i) / (max - 1))]);
+}
+
+const stationActivityConfig = {
+  transactions: { label: "Transactions", color: "#16806c" },
+  volume: { label: "Volume (L)", color: "#68a9d1" },
+} satisfies ChartConfig;
+
+export function StationActivityChart({ daily }: { daily: DailyMetric[] }) {
+  const [metric, setMetric] = useState<"transactions" | "volume">("transactions");
+  const totals = daily.reduce(
+    (result, item) => ({
+      transactions: result.transactions + item.transactions,
+      volume: result.volume + item.volume,
+    }),
+    { transactions: 0, volume: 0 },
+  );
+
+  return (
+    <Card className="flex h-full flex-col">
+      <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="grid gap-1">
+          <CardTitle>Station activity</CardTitle>
+          <CardDescription>Daily activity in the selected date range</CardDescription>
+        </div>
+        <div className="flex gap-2">
+          {([
+            { key: "transactions", label: "Transactions", value: totals.transactions },
+            { key: "volume", label: "Volume (L)", value: totals.volume },
+          ] as const).map((option) => (
+            <button
+              key={option.key}
+              type="button"
+              aria-pressed={metric === option.key}
+              onClick={() => setMetric(option.key)}
+              className={`grid min-w-28 gap-1 rounded-lg border px-3 py-2 text-left transition-colors ${
+                metric === option.key
+                  ? "border-primary bg-primary/5 text-foreground"
+                  : "border-border bg-background text-muted-foreground hover:bg-muted/60"
+              }`}
+            >
+              <span className="text-xs">{option.label}</span>
+              <span className="text-sm font-semibold tabular-nums text-foreground">
+                {option.value.toLocaleString()}
+              </span>
+            </button>
+          ))}
+        </div>
+      </CardHeader>
+      <CardContent className="flex-1">
+        {daily.length === 0 ? (
+          <EmptyChart>No station activity in this date range</EmptyChart>
+        ) : (
+          <ChartContainer config={stationActivityConfig} className="h-65 w-full">
+            <BarChart
+              accessibilityLayer
+              data={downsample(daily)}
+              margin={{ left: 12, right: 12, top: 8 }}
+            >
+              <CartesianGrid vertical={false} />
+              <XAxis
+                dataKey="date"
+                tickLine={false}
+                axisLine={false}
+                tickMargin={8}
+                tickFormatter={(value: string) => value}
+              />
+              <YAxis tickLine={false} axisLine={false} width={44} />
+              <ChartTooltip
+                cursor={false}
+                content={<ChartTooltipContent indicator="dashed" />}
+              />
+              <Bar dataKey={metric} fill={`var(--color-${metric})`} radius={4} />
+            </BarChart>
+          </ChartContainer>
+        )}
+      </CardContent>
+      <CardFooter className="text-xs text-muted-foreground">
+        {daily.length.toLocaleString()} daily records in the selected range
+      </CardFooter>
+    </Card>
+  );
 }
 
 export function TransactionsChart({ daily }: { daily: DailyMetric[] }) {

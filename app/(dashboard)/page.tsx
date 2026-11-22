@@ -11,6 +11,7 @@ export default async function Page({
   searchParams: Promise<{ range?: string; start?: string; end?: string }>;
 }) {
   const { range, start, end } = await searchParams;
+
   const outletId = await getSelectedOutletId();
   const analytics = await getStationAnalytics(
     outletId,

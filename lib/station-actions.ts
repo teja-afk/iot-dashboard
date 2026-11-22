@@ -2,6 +2,7 @@
 
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { STATION_COOKIE_NAME } from "@/lib/station-cookie";
 import { searchStations } from "@/lib/data";
 import type { StationOption } from "@/types";
@@ -45,4 +46,14 @@ export async function searchStationOptions(
 export async function selectStation(outletId: string): Promise<void> {
   await setSelectedOutletId(outletId);
   revalidatePath("/", "layout");
+}
+
+/** Selects a station from the network dashboard and opens its overview. */
+export async function selectStationAndView(formData: FormData): Promise<void> {
+  const outletId = formData.get("outletId");
+  if (typeof outletId !== "string" || !outletId.trim()) return;
+
+  await setSelectedOutletId(outletId);
+  revalidatePath("/", "layout");
+  redirect("/");
 }

@@ -66,6 +66,53 @@ export default async function TankDetailPage({
           </div>
         </div>
 
+        <Card className="gap-0 border-[#dce9e5] py-0">
+          <CardHeader className="border-b border-[#edf3f0] py-4">
+            <CardTitle className="text-base text-[#17352f]">Tank inventory record</CardTitle>
+            <CardDescription>Equipment details and installation record.</CardDescription>
+          </CardHeader>
+          <CardContent className="py-5">
+            <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+              <div className="min-w-0">
+                <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Tank ID</dt>
+                <dd className="mt-1 truncate text-sm font-medium text-[#17352f]">{tank.id}</dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Serial number</dt>
+                <dd className="mt-1 truncate text-sm font-medium text-[#17352f]">{tank.serialNumber}</dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Retail outlet</dt>
+                <dd className="mt-1 truncate text-sm font-medium text-[#17352f]">{tank.retailOutletId}</dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">ATG probe</dt>
+                <dd className="mt-1 truncate text-sm font-medium text-[#17352f]">{tank.probeStatus}</dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Customer type</dt>
+                <dd className="mt-1 truncate text-sm font-medium text-[#17352f]">{tank.customerType}</dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Height</dt>
+                <dd className="mt-1 truncate text-sm font-medium text-[#17352f]">{formatReading(tank.height, " mm")}</dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Width</dt>
+                <dd className="mt-1 truncate text-sm font-medium text-[#17352f]">{formatReading(tank.width, " mm")}</dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Created</dt>
+                <dd className="mt-1 truncate text-sm font-medium text-[#17352f]">{tank.createdAt}</dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Updated</dt>
+                <dd className="mt-1 truncate text-sm font-medium text-[#17352f]">{tank.updatedAt}</dd>
+              </div>
+            </dl>
+          </CardContent>
+        </Card>
+
         <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Card className="gap-2 border-[#dce9e5] py-4">
             <CardContent className="space-y-2">
@@ -175,51 +222,6 @@ export default async function TankDetailPage({
           </div>
 
           <div className="space-y-6">
-            <Card className="gap-0 border-[#dce9e5] py-0">
-              <CardHeader className="border-b border-[#edf3f0] py-4">
-                <CardTitle className="text-base text-[#17352f]">Tank inventory record</CardTitle>
-              </CardHeader>
-              <CardContent className="py-5">
-                <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
-                  <div className="min-w-0">
-                    <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Tank ID</dt>
-                    <dd className="mt-1 text-sm font-medium text-[#17352f]">{tank.id}</dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Serial number</dt>
-                    <dd className="mt-1 text-sm font-medium text-[#17352f]">{tank.serialNumber}</dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Retail outlet</dt>
-                    <dd className="mt-1 text-sm font-medium text-[#17352f]">{tank.retailOutletId}</dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">ATG probe</dt>
-                    <dd className="mt-1 text-sm font-medium text-[#17352f]">{tank.probeStatus}</dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Height</dt>
-                    <dd className="mt-1 text-sm font-medium text-[#17352f]">{formatReading(tank.height, " mm")}</dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Width</dt>
-                    <dd className="mt-1 text-sm font-medium text-[#17352f]">{formatReading(tank.width, " mm")}</dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Customer type</dt>
-                    <dd className="mt-1 text-sm font-medium text-[#17352f]">{tank.customerType}</dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Created</dt>
-                    <dd className="mt-1 text-sm font-medium text-[#17352f]">{tank.createdAt}</dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Updated</dt>
-                    <dd className="mt-1 text-sm font-medium text-[#17352f]">{tank.updatedAt}</dd>
-                  </div>
-                </dl>
-              </CardContent>
-            </Card>
             <Card className="gap-0 border-[#dce9e5] py-0">
               <CardHeader className="border-b border-[#edf3f0] py-4">
                 <CardTitle className="text-base text-[#17352f]">Tank reports</CardTitle>

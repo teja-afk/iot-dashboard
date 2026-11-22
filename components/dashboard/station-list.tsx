@@ -1,6 +1,7 @@
-"use client";
+" use client";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { selectStationAndView } from "@/lib/station-actions";
 import type { StationRecord } from "@/types";
 
 interface StationListProps {
@@ -21,16 +22,19 @@ export function StationList({ title, stations }: StationListProps) {
           <ul className="divide-y divide-[#edf3f0]">
             {stations.map((station) => (
               <li key={station.id} className="px-4 py-3 hover:bg-[#f5faf8] transition-colors">
-                <div className="flex items-center gap-3">
-                  <span className={`size-2.5 rounded-full ${station.active ? "bg-emerald-500" : "bg-rose-500"}`} />
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-[#17352f] truncate">{station.name}</p>
-                    <p className="text-xs text-slate-400 truncate">
-                      {station.stateOffice} · {station.divisionalOffice}
-                    </p>
-                  </div>
-                  <span className="text-xs text-slate-400 font-mono">{station.id}</span>
-                </div>
+                <form action={selectStationAndView}>
+                  <input type="hidden" name="outletId" value={station.retailOutletId} />
+                  <button type="submit" className="flex items-center gap-3 w-full text-left">
+                    <span className={`size-2.5 rounded-full ${station.active ? "bg-emerald-500" : "bg-rose-500"}`} />
+                    <div className="flex-1 min-w-0 text-left">
+                      <p className="text-lg font-semibold text-[#17352f] truncate">{station.name}</p>
+                      <p className="text-xs text-slate-400 truncate">
+                        {station.stateOffice} · {station.divisionalOffice}
+                      </p>
+                    </div>
+                    <span className="text-xs text-slate-400 font-mono">{station.id}</span>
+                  </button>
+                </form>
               </li>
             ))}
           </ul>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Users, Wifi, WifiOff } from "lucide-react";
+import { Users, Wifi, WifiOff, Monitor, Globe, Server } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { StationList } from "@/components/dashboard/station-list";
 import type { StationRecord } from "@/types";
@@ -19,9 +19,9 @@ export function DashboardClient({ totalCount, onlineCount, offlineCount, allStat
   const [activeTab, setActiveTab] = useState<"total" | "online" | "offline">("total");
 
   const stats = [
-    { key: "total" as const, icon: Users, label: "Total Stations", value: totalCount, color: "bg-[#16806c]", bg: "bg-[#e8f6f1]" },
-    { key: "online" as const, icon: Wifi, label: "Stations Online", value: onlineCount, color: "bg-emerald-600", bg: "bg-emerald-50" },
-    { key: "offline" as const, icon: WifiOff, label: "Stations Offline", value: offlineCount, color: "bg-rose-600", bg: "bg-rose-50" },
+    { key: "total" as const, icon: Monitor, label: "Total Stations", value: totalCount, bg: "bg-[#16806c]", iconColor: "text-white" },
+    { key: "online" as const, icon: Server, label: "Stations Online", value: onlineCount, bg: "bg-emerald-600", iconColor: "text-white" },
+    { key: "offline" as const, icon: Globe, label: "Stations Offline", value: offlineCount, bg: "bg-rose-600", iconColor: "text-white" },
   ];
 
   const stationsMap = {
@@ -50,8 +50,8 @@ export function DashboardClient({ totalCount, onlineCount, offlineCount, allStat
             }`}
             aria-pressed={activeTab === stat.key}
           >
-            <span className={`flex size-12 shrink-0 items-center justify-center rounded-xl ${stat.bg} text-white`}>
-              <stat.icon className="size-6" aria-hidden="true" />
+            <span className={`flex size-14 shrink-0 items-center justify-center rounded-xl ${stat.bg} ${stat.iconColor}`}>
+              <stat.icon className="size-7 stroke-2.5" aria-hidden="true" />
             </span>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium text-slate-500">{stat.label}</p>

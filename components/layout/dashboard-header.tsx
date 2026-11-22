@@ -59,8 +59,27 @@ export function DashboardHeader({
   const breadcrumbs = getBreadcrumbs(pathname);
 
   return (
-    <header className="flex min-h-12 items-center justify-between gap-4 border-b border-[#dce9e5] bg-white/90 px-4 py-2 sm:px-6">
-      <div className="flex min-w-0 items-center gap-3">
+    <header className="border-b border-[#dce9e5] bg-white/90">
+      <div className="flex min-h-12 items-center justify-between gap-3 px-4 py-2 sm:px-6">
+        {currentStation ? (
+          <div className="flex min-w-0 max-w-60 items-center gap-2 rounded-lg border border-[#b7d9cf] bg-[#e8f6f1] px-3 py-1.5 sm:max-w-70">
+            <span className="truncate text-base font-semibold text-[#12594e] sm:text-lg">
+              {currentStation.name}
+            </span>
+            <span className="hidden shrink-0 font-mono text-xs font-medium text-[#397866] sm:inline">
+              {currentStation.retailOutletId}
+            </span>
+          </div>
+        ) : null}
+        <div className="flex shrink-0 items-center gap-3">
+          <GlobalStationSearch />
+          <div className="inline-flex shrink-0 items-center font-mono text-sm font-semibold tabular-nums text-black">
+            <Clock />
+          </div>
+        </div>
+      </div>
+
+      <div className="flex min-h-14 items-center justify-between gap-4 border-t border-[#edf3f0] bg-[#fbfdfc] px-4 py-2 sm:px-6">
         <Breadcrumb className="min-w-0">
           <BreadcrumbList className="flex-nowrap overflow-hidden">
             {breadcrumbs.map((entry, index) => (
@@ -79,21 +98,7 @@ export function DashboardHeader({
             ))}
           </BreadcrumbList>
         </Breadcrumb>
-      </div>
 
-      <div className="flex shrink-0 items-center gap-3">
-        {currentStation ? (
-          <span className="hidden max-w-[220px] truncate rounded-md border border-[#cde4dd] bg-[#e8f6f1] px-2 py-1 text-xs font-medium text-[#16806c] sm:inline-block">
-            {currentStation.name}
-            <span className="ms-1 font-mono text-[10px] text-[#4c8f7e]">
-              {currentStation.retailOutletId}
-            </span>
-          </span>
-        ) : null}
-        <GlobalStationSearch />
-        <div className="inline-flex shrink-0 items-center font-mono text-sm font-semibold tabular-nums text-black">
-          <Clock />
-        </div>
       </div>
     </header>
   );
