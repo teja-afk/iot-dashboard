@@ -46,9 +46,9 @@ interface TankDocument extends Document {
   id?: string | number;
   retail_outlet_id?: string | number;
   tank_serial_no?: string | number;
+  product?: string | number;
+  capacity?: number | string;
   atgProbeStatus?: string;
-  height?: number;
-  width?: number;
   cust_type?: string | number;
   ef?: string | Date;
   et?: string | Date;
@@ -79,6 +79,12 @@ interface DispenserDocument extends Document {
   et?: string | Date;
 }
 
+interface MpdMappingDocument extends Document {
+  mpd?: string | number;
+  nozzle?: string | number;
+  tank?: string | number;
+}
+
 interface DispenserTelemetryDocument extends Document {
   retail_outlet?: string | number;
   serial_no?: string | number;
@@ -93,7 +99,6 @@ interface DispenserTelemetryDocument extends Document {
   dts?: string | Date;
   amount_totalizer?: string | number;
   volume_totalizer?: string | number;
-  product?: string;
 }
 
 interface ReadErrorLogDocument extends Document {
@@ -259,7 +264,6 @@ function mapTransaction(document: DispenserTelemetryDocument): DispenserTransact
     localId: text(document.local_id),
     amountTotalizer: text(document.amount_totalizer),
     volumeTotalizer: text(document.volume_totalizer),
-    product: text(document.product, "Unknown"),
   };
 }
 
@@ -310,10 +314,10 @@ function mapTank(
   return {
     id,
     serialNumber: text(document.tank_serial_no),
-retailOutletId: outletId(text(document.retail_outlet_id, DEFAULT_OUTLET_ID)),
+    retailOutletId: outletId(text(document.retail_outlet_id, DEFAULT_OUTLET_ID)),
+    product: text(document.product),
     probeStatus: latestReading?.atgProbeStatus ?? text(document.atgProbeStatus, "Unknown"),
-    height: numberOrNull(document.height),
-    width: numberOrNull(document.width),
+    capacity: numberOrNull(document.capacity),
     customerType: text(document.cust_type),
     createdAt: dateText(document.ef),
     updatedAt: dateText(document.et),
@@ -356,7 +360,7 @@ function summarizeNozzles(transactions: DispenserTransaction[]): NozzleSummary[]
         transactionCount: 0,
         totalAmount: 0,
         totalVolume: 0,
-        product: transaction.product,
+        ...(transaction.product ? { product: transaction.product } : {}),
       };
       summaries.set(id, summary);
     }
@@ -617,6 +621,40 @@ export async function listStations(): Promise<StationRecord[]> {
   return documents.map(mapStation);
 }
 
+export type StationStatusFilter = "all" | "online" | "offline";
+
+export async function listStationsPage(
+  page = 1,
+  pageSize = 25,
+  status: StationStatusFilter = "all",
+): Promise<{ stations: StationRecord[]; total: number; page: number; pageSize: number; totalPages: number }> {
+  const database = await getMongoDatabase();
+  const collection = database.collection<StationDocument>("stations");
+  const safePageSize = Math.min(Math.max(Math.trunc(pageSize) || 25, 1), 100);
+  const statusFilter = status === "all"
+    ? {}
+    : status === "online"
+      ? { $or: [{ activeStatus: true }, { activeStatus: 1 }] }
+      : { $and: [{ activeStatus: { $ne: true } }, { activeStatus: { $ne: 1 } }] };
+  const total = await collection.countDocuments(statusFilter);
+  const totalPages = Math.max(1, Math.ceil(total / safePageSize));
+  const safePage = Math.min(Math.max(Math.trunc(page) || 1, 1), totalPages);
+  const documents = await collection
+    .find(statusFilter)
+    .sort({ id: 1, _id: 1 })
+    .skip((safePage - 1) * safePageSize)
+    .limit(safePageSize)
+    .toArray();
+
+  return {
+    stations: documents.map(mapStation),
+    total,
+    page: safePage,
+    pageSize: safePageSize,
+    totalPages,
+  };
+}
+
 /**
  * Searches the stations collection by station id or by any of the descriptive
  * fields that act as the station name (location, dealer, SAP code, offices).
@@ -781,6 +819,16 @@ export async function getTankById(
 ): Promise<TankAsset | undefined> {
   const tanks = await listTanks(input);
   return tanks.find((tank) => tank.id === id || tank.serialNumber === id);
+}
+
+export async function loadMpdMapping(): Promise<Array<{ mpd: string; nozzle: string; tank: string }>> {
+  const database = await getMongoDatabase();
+  const documents = await database.collection<MpdMappingDocument>("mpd_mapping").find().toArray();
+  return documents.map((document) => ({
+    mpd: text(document.mpd),
+    nozzle: text(document.nozzle),
+    tank: text(document.tank),
+  }));
 }
 
 export async function listDispenserTransactions(
@@ -1264,7 +1312,7 @@ export async function getStationAnalytics(
     dispenserMap.set(serial, dispenser);
 
     const nozzleKey = `${serial}:${text(record.nza, "Unknown nozzle")}`;
-    const nozzle = nozzleMap.get(nozzleKey) || { id: nozzleKey, dispenserSerial: serial, nozzleNumber: text(record.nza, "Unknown nozzle"), transactions: 0, volume: 0, amount: 0, product: text(record.product, "Unknown") };
+    const nozzle = nozzleMap.get(nozzleKey) || { id: nozzleKey, dispenserSerial: serial, nozzleNumber: text(record.nza, "Unknown nozzle"), transactions: 0, volume: 0, amount: 0 };
     nozzle.transactions += 1;
     nozzle.volume += volume;
     nozzle.amount += amount;
@@ -1303,7 +1351,6 @@ export async function getStationAnalytics(
       amount: numberOrNull(record.amount),
       volume: numberOrNull(record.volume),
       datetime: dateText(record.datetime ?? record.dts),
-      product: text(record.product, "Unknown"),
     }));
 
   const tanksReporting = tanks.filter((tank) => latestTankTelemetry.has(String(tank.id))).length;

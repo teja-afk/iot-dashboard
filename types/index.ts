@@ -41,9 +41,9 @@ export type TankAsset = {
   id: TankId;
   serialNumber: string;
   retailOutletId: OutletId;
+  product: string;
   probeStatus: string;
-  height: number | null;
-  width: number | null;
+  capacity: number | null;
   customerType: string;
   createdAt: string;
   updatedAt: string;
@@ -63,7 +63,7 @@ export type DispenserTransaction = {
   localId: string;
   amountTotalizer: string;
   volumeTotalizer: string;
-  product: string;
+  product?: string;
 };
 
 export type NozzleSummary = {
@@ -73,7 +73,7 @@ export type NozzleSummary = {
   transactionCount: number;
   totalAmount: number;
   totalVolume: number;
-  product: string;
+  product?: string;
   latestTransaction?: DispenserTransaction;
 };
 
@@ -255,7 +255,7 @@ export type StationAnalytics = {
     amount: number | null;
     volume: number | null;
     datetime: string;
-    product: string;
+    product?: string;
   }>;
   comparison?: PeriodComparison;
 };
