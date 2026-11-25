@@ -1,12 +1,23 @@
 import { AssetList } from "@/components/common/asset-list";
-import { listDispensers } from "@/lib/data";
+import { listDispensers, listTanks, loadMpdMapping } from "@/lib/data";
 import { getSelectedOutletId } from "@/lib/station-cookie";
 import type { OverviewItem } from "@/types";
 import { getFuelColor } from "@/lib/fuel-colors";
 
 export default async function DispenserListPage() {
   const outletId = await getSelectedOutletId();
-  const dispensers = await listDispensers(outletId);
+  const [dispensers, tanks, mpdMapping] = await Promise.all([
+    listDispensers(outletId),
+    listTanks(outletId),
+    loadMpdMapping(),
+  ]);
+
+  const tankProduct = new Map(tanks.map((tank) => [tank.serialNumber, tank.product]));
+  const nozzleProduct = new Map<string, string>();
+  for (const mapping of mpdMapping) {
+    const product = tankProduct.get(mapping.tank);
+    if (product) nozzleProduct.set(`${mapping.mpd}:${mapping.nozzle}`, product);
+  }
 
   const items: OverviewItem[] = dispensers.map((dispenser) => ({
     id: dispenser.serialNumber,
@@ -21,13 +32,13 @@ export default async function DispenserListPage() {
         <p className="mb-1.5 text-[11px] uppercase tracking-wide text-slate-400">Observed nozzles</p>
         <div className="flex flex-wrap items-center gap-1.5">
           {dispenser.nozzles.map((nozzle) => {
-            const fuel = getFuelColor(nozzle.product);
+            const product = nozzleProduct.get(`${dispenser.serialNumber}:${nozzle.nozzleNumber}`);
+            const fuel = product ? getFuelColor(product) : getFuelColor(undefined);
             return (
               <span
                 key={nozzle.id}
-                className={`inline-flex items-center gap-1 rounded-md border ${fuel.ring} ${fuel.bg} ${fuel.text} px-2 py-0.5 text-xs font-medium`}
+                className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium ${fuel.bg} ${fuel.text} border ${fuel.ring}`}
               >
-                <span className={`size-2 rounded-full ${fuel.dot}`} aria-hidden="true" />
                 Nozzle {nozzle.nozzleNumber}
               </span>
             );
@@ -51,6 +62,7 @@ export default async function DispenserListPage() {
       items={items}
       reportsHref="/dispensers/reports"
       statusSummaryLabel="with telemetry"
+      columns={4}
     />
   );
 }
