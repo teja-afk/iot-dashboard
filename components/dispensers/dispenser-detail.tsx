@@ -39,6 +39,7 @@ export default async function DispenserDetailPage({
       { label: "Amount", value: formatNumber(nozzle.totalAmount) },
     ],
     product: nozzle.product,
+    latestTransaction: nozzle.latestTransaction,
   }));
 
   const recentEvents = activity.slice(0, 8).map((transaction) => ({
@@ -159,13 +160,18 @@ export default async function DispenserDetailPage({
             </div>
           ))}
         </div>
-        <div className="mt-3 flex items-center justify-end border-t border-[#edf3f0]/60 pt-2.5">
-          <Link
-            href={item.href}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-[#16806c] hover:underline"
-          >
-            View details <ArrowUpRight aria-hidden="true" className="size-3.5" />
-          </Link>
+        <div className="mt-3 border-t border-[#edf3f0]/60 pt-2.5 text-xs text-slate-500">
+          <span className="inline-flex flex-col items-end gap-1 font-semibold text-[#16806c]">
+            {item.latestTransaction ? (
+              <>
+                <span>Amount totalizer {item.latestTransaction.amountTotalizer}</span>
+                <span>Volume totalizer {item.latestTransaction.volumeTotalizer}</span>
+                <span>{item.latestTransaction.datetime}</span>
+              </>
+            ) : (
+              <span>—</span>
+            )}
+          </span>
         </div>
       </div>
     </article>
@@ -199,10 +205,12 @@ export default async function DispenserDetailPage({
                               <time className="text-xs text-slate-400">{event.time}</time>
                             </div>
                             <p className="mt-1 text-sm text-slate-500">{event.description}</p>
-                            <span className={`mt-1.5 inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[11px] font-medium ${evFuel.bg} ${evFuel.text}`}>
-                              <span className={`size-2 rounded-full ${evFuel.dot}`} aria-hidden="true" />
-                              {event.product}
-                            </span>
+                            {event.product ? (
+                              <span className={`mt-1.5 inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[11px] font-medium ${evFuel.bg} ${evFuel.text}`}>
+                                <span className={`size-2 rounded-full ${evFuel.dot}`} aria-hidden="true" />
+                                {event.product}
+                              </span>
+                            ) : null}
                           </div>
                         </li>
                       );
