@@ -20,10 +20,13 @@ export default async function TankListPage() {
         fuelLevelLiters={tank.latestReading?.fuelLevelLiters ?? null}
         waterLevelLiters={tank.latestReading?.waterLevelLiters ?? null}
         ullageLiters={tank.latestReading?.ullageLiters ?? null}
+        capacityLiters={tank.capacity}
         size="compact"
       />
     ),
     metrics: [
+      { label: "Product", value: tank.product },
+      { label: "Capacity", value: tank.capacity === null ? "—" : `${tank.capacity.toLocaleString()} L` },
       { label: "Fuel", value: tank.latestReading?.fuelLevelLiters == null ? "—" : `${tank.latestReading.fuelLevelLiters.toLocaleString()} L` },
       { label: "Water", value: tank.latestReading?.waterLevelLiters == null ? "—" : `${tank.latestReading.waterLevelLiters.toLocaleString()} L` },
       { label: "Temperature", value: tank.latestReading?.temperature == null ? "—" : `${tank.latestReading.temperature}°` },

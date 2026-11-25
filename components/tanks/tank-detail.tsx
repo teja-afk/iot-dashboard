@@ -94,12 +94,12 @@ export default async function TankDetailPage({
                 <dd className="mt-1 truncate text-sm font-medium text-[#17352f]">{tank.customerType}</dd>
               </div>
               <div className="min-w-0">
-                <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Height</dt>
-                <dd className="mt-1 truncate text-sm font-medium text-[#17352f]">{formatReading(tank.height, " mm")}</dd>
+                <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Product</dt>
+                <dd className="mt-1 truncate text-sm font-medium text-[#17352f]">{tank.product}</dd>
               </div>
               <div className="min-w-0">
-                <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Width</dt>
-                <dd className="mt-1 truncate text-sm font-medium text-[#17352f]">{formatReading(tank.width, " mm")}</dd>
+                <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Capacity</dt>
+                <dd className="mt-1 truncate text-sm font-medium text-[#17352f]">{formatReading(tank.capacity, " L")}</dd>
               </div>
               <div className="min-w-0">
                 <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Created</dt>
@@ -150,8 +150,7 @@ export default async function TankDetailPage({
               <CardHeader className="border-b border-[#edf3f0] py-4">
                 <CardTitle className="text-base text-[#17352f]">Current tank contents</CardTitle>
                 <CardDescription>
-                  The graphic stacks the reported water, fuel, and ullage volumes inside the tank.
-                  Capacity is derived from those same readings, so the layers always fill the tank.
+                  The graphic shows reported fuel and water against the tank's configured capacity.
                 </CardDescription>
               </CardHeader>
               <CardContent className="py-5">
@@ -161,6 +160,7 @@ export default async function TankDetailPage({
                     fuelLevelLiters={latest?.fuelLevelLiters ?? null}
                     waterLevelLiters={latest?.waterLevelLiters ?? null}
                     ullageLiters={latest?.ullageLiters ?? null}
+                    capacityLiters={tank.capacity}
                   />
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div className="rounded-lg border border-[#edf3f0] p-3">

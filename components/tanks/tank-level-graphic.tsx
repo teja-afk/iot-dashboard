@@ -3,6 +3,7 @@ type TankLevelGraphicProps = {
   fuelLevelLiters: number | null;
   waterLevelLiters: number | null;
   ullageLiters: number | null;
+  capacityLiters?: number | null;
   size?: "compact" | "detail";
 };
 
@@ -27,16 +28,27 @@ export function TankLevelGraphic({
   fuelLevelLiters,
   waterLevelLiters,
   ullageLiters,
+  capacityLiters,
   size = "detail",
 }: TankLevelGraphicProps) {
   const fuel = Math.max(0, fuelLevelLiters ?? 0);
   const water = Math.max(0, waterLevelLiters ?? 0);
   const ullage = Math.max(0, ullageLiters ?? 0);
-  const capacity = fuel + water + ullage;
-  const share = (value: number) => (capacity === 0 ? null : (value / capacity) * 100);
-  const fuelPercent = share(fuel);
-  const waterPercent = share(water);
-  const ullagePercent = share(ullage);
+  const capacity = capacityLiters && capacityLiters > 0
+    ? capacityLiters
+    : fuel + water + ullage;
+  const fuelPercent = capacity === 0 ? null : Math.min((fuel / capacity) * 100, 100);
+  const waterPercent = capacity === 0
+    ? null
+    : Math.min((water / capacity) * 100, Math.max(100 - (fuelPercent ?? 0), 0));
+  const ullagePercent = capacity === 0
+    ? null
+    : capacityLiters && capacityLiters > 0
+      ? Math.max(100 - (fuelPercent ?? 0) - (waterPercent ?? 0), 0)
+      : (ullage / capacity) * 100;
+  const displayedUllage = capacityLiters && capacityLiters > 0
+    ? Math.max(capacityLiters - fuel - water, 0)
+    : ullage;
   const compact = size === "compact";
 
   const layers: TankLayer[] = [
@@ -57,7 +69,7 @@ export function TankLevelGraphic({
     <figure className="grid w-full justify-items-center gap-3">
       <div
         role="img"
-        aria-label={`${id} tank contents: fuel ${formatLiters(fuelLevelLiters)} (${formatPercent(fuelPercent)}), water ${formatLiters(waterLevelLiters)} (${formatPercent(waterPercent)}), ullage ${formatLiters(ullageLiters)} (${formatPercent(ullagePercent)}). Contents are stacked from the bottom: water, then fuel, then ullage air, with the liquid level marked inside the tank.`}
+        aria-label={`${id} tank contents: capacity ${formatLiters(capacity > 0 ? capacity : null)}, fuel ${formatLiters(fuelLevelLiters)} (${formatPercent(fuelPercent)}), water ${formatLiters(waterLevelLiters)} (${formatPercent(waterPercent)}), remaining capacity ${formatLiters(displayedUllage)} (${formatPercent(ullagePercent)}). Contents are stacked from the bottom: water, then fuel, then remaining capacity.`}
         className={`relative w-full overflow-hidden rounded-full border-2 border-slate-300 bg-slate-100 shadow-inner ${compact ? "h-20" : "h-28"}`}
       >
         <div className="absolute inset-0 overflow-hidden rounded-full bg-slate-200">
@@ -69,7 +81,7 @@ export function TankLevelGraphic({
           )}
           {waterPercent !== null && waterPercent > 0 && (
             <div
-              className="absolute inset-x-0 bottom-0 min-h-[4px] bg-[#68a9d1]"
+              className="absolute inset-x-0 bottom-0 min-h-1 bg-[#68a9d1]"
               style={{ height: `${waterPercent}%` }}
             />
           )}
@@ -85,7 +97,7 @@ export function TankLevelGraphic({
           ))}
           {liquidPercent !== null && liquidPercent > 0 && (
             <div
-              className="absolute inset-x-0 h-[2px] bg-slate-800/55"
+              className="absolute inset-x-0 h-0.5 bg-slate-800/55"
               style={{ bottom: `${liquidPercent}%` }}
             />
           )}
@@ -106,8 +118,9 @@ export function TankLevelGraphic({
         ))}
       </dl>
       <span className="sr-only">
-        Layer heights follow the tank capacity derived from the reported fuel, water, and ullage
-        volumes. The water layer keeps a minimum height so a small water volume stays visible.
+        The graphic uses the configured tank capacity when available, otherwise it estimates
+        capacity from the reported fuel, water, and ullage volumes. The water layer keeps a
+        minimum height so a small water volume stays visible.
       </span>
     </figure>
   );

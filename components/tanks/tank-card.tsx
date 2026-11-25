@@ -25,6 +25,14 @@ export function TankCard({ tank }: { tank: TankAsset }) {
         <CardContent>
           <dl className="grid grid-cols-2 gap-x-3 gap-y-4">
             <div className="min-w-0">
+              <dt className="text-[11px] uppercase tracking-wide text-slate-400">Product</dt>
+              <dd className="mt-1 truncate text-sm font-medium text-[#17352f]">{tank.product}</dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-[11px] uppercase tracking-wide text-slate-400">Capacity</dt>
+              <dd className="mt-1 truncate text-sm font-medium text-[#17352f]">{tank.capacity == null ? "—" : `${tank.capacity.toLocaleString()} L`}</dd>
+            </div>
+            <div className="min-w-0">
               <dt className="text-[11px] uppercase tracking-wide text-slate-400">Fuel</dt>
               <dd className="mt-1 truncate text-sm font-medium text-[#17352f]">
                 {tank.latestReading?.fuelLevelLiters == null ? "—" : `${tank.latestReading.fuelLevelLiters.toLocaleString()} L`}
