@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import type { NozzleSummary } from "@/types";
@@ -18,9 +17,11 @@ export function NozzleCard({ nozzle }: { nozzle: NozzleSummary }) {
             <CardTitle className="truncate text-base text-[#17352f]">Nozzle {nozzle.nozzleNumber}</CardTitle>
             <p className="mt-1 truncate font-mono text-xs text-slate-400">{nozzle.id}</p>
           </div>
-          <Badge className={`${fuel.bg} ${fuel.text} border ${fuel.ring}`}>
-            {nozzle.product}
-          </Badge>
+          {nozzle.product ? (
+            <Badge className={`${fuel.bg} ${fuel.text} border ${fuel.ring}`}>
+              {nozzle.product}
+            </Badge>
+          ) : null}
         </CardHeader>
         <CardContent>
           <dl className="grid grid-cols-2 gap-x-3 gap-y-4">
@@ -43,9 +44,18 @@ export function NozzleCard({ nozzle }: { nozzle: NozzleSummary }) {
           </dl>
         </CardContent>
         <CardFooter className="justify-between border-[#edf3f0] pt-3 text-xs text-slate-500">
-          <span>View telemetry and maintenance</span>
-          <span className="inline-flex items-center gap-1 font-semibold text-[#16806c]">
-            Details <ArrowUpRight aria-hidden="true" className="size-3.5" />
+          <span>
+            {nozzle.latestTransaction ? `Last: ${nozzle.latestTransaction.datetime}` : "—"}
+          </span>
+          <span className="inline-flex flex-col items-end gap-1 font-semibold text-[#16806c]">
+            {nozzle.latestTransaction ? (
+              <>
+                <span>Amount totalizer {nozzle.latestTransaction.amountTotalizer}</span>
+                <span>Volume totalizer {nozzle.latestTransaction.volumeTotalizer}</span>
+              </>
+            ) : (
+              <span>—</span>
+            )}
           </span>
         </CardFooter>
       </Card>
