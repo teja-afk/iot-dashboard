@@ -23,14 +23,14 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html
       lang="en"
       className={cn(
-        "h-full",
+        "h-dvh overflow-hidden",
         "antialiased",
         geistSans.variable,
         geistMono.variable,
         "font-sans",
       )}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="flex h-dvh min-h-0 flex-col overflow-hidden">{children}</body>
     </html>
   );
 }

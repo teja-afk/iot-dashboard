@@ -42,6 +42,7 @@ export default async function NozzleListPage() {
       items={items}
       reportsHref="/nozzles/reports"
       statusSummaryLabel="observed"
+      columns={4}
     />
   );
 }

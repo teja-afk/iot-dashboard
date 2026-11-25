@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { STATION_COOKIE_NAME } from "@/lib/station-cookie";
-import { searchStations } from "@/lib/data";
+import { listStationsPage, searchStations, type StationStatusFilter } from "@/lib/data";
 import type { StationOption } from "@/types";
 
 export async function setSelectedOutletId(outletId: string): Promise<void> {
@@ -37,6 +37,13 @@ export async function searchStationOptions(
     stateOffice: station.stateOffice,
     active: station.active,
   }));
+}
+
+export async function fetchDashboardStationPage(
+  page: number,
+  status: StationStatusFilter,
+) {
+  return listStationsPage(page, 25, status);
 }
 
 /**

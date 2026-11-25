@@ -1,6 +1,7 @@
 "use client";
 
 import { DataTable, type ColumnDef } from "@/components/ui/data-table-bulk-actions";
+import { PageShell } from "@/components/layout/page-shell";
 import type { TankTelemetry } from "@/types";
 
 export function TankReports({ readings }: { readings: TankTelemetry[] }) {

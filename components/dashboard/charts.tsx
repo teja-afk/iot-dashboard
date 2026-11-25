@@ -56,7 +56,7 @@ type CustomTooltipProps = {
 
 function EmptyChart({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex h-55 items-center justify-center text-xs text-slate-400">
+    <div className="flex h-36 items-center justify-center text-xs text-slate-400">
       {children}
     </div>
   );
@@ -72,8 +72,8 @@ export function ChartCard({
   children: React.ReactNode;
 }) {
   return (
-    <Card className="flex flex-col h-full">
-      <CardHeader>
+    <Card className="flex h-full flex-col gap-2 py-2">
+      <CardHeader className="px-3">
         <CardTitle className="text-sm font-medium">{title}</CardTitle>
         {description && (
           <CardDescription className="text-xs text-muted-foreground">
@@ -81,7 +81,7 @@ export function ChartCard({
           </CardDescription>
         )}
       </CardHeader>
-      <CardContent className="flex-1 min-h-0">{children}</CardContent>
+      <CardContent className="min-h-0 flex-1 px-3">{children}</CardContent>
     </Card>
   );
 }
@@ -107,13 +107,13 @@ export function StationActivityChart({ daily }: { daily: DailyMetric[] }) {
   );
 
   return (
-    <Card className="flex h-full flex-col">
-      <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="grid gap-1">
-          <CardTitle>Station activity</CardTitle>
-          <CardDescription>Daily activity in the selected date range</CardDescription>
+    <Card className="flex h-full flex-col gap-2 py-2">
+      <CardHeader className="flex flex-col gap-2 px-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="grid gap-0.5">
+          <CardTitle className="text-sm">Station activity</CardTitle>
+          <CardDescription className="text-xs">Daily activity in the selected date range</CardDescription>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-1.5">
           {([
             { key: "transactions", label: "Transactions", value: totals.transactions },
             { key: "volume", label: "Volume (L)", value: totals.volume },
@@ -123,14 +123,14 @@ export function StationActivityChart({ daily }: { daily: DailyMetric[] }) {
               type="button"
               aria-pressed={metric === option.key}
               onClick={() => setMetric(option.key)}
-              className={`grid min-w-28 gap-1 rounded-lg border px-3 py-2 text-left transition-colors ${
+              className={`grid min-w-20 gap-0.5 rounded-md border px-2 py-1 text-left transition-colors ${
                 metric === option.key
                   ? "border-primary bg-primary/5 text-foreground"
                   : "border-border bg-background text-muted-foreground hover:bg-muted/60"
               }`}
             >
-              <span className="text-xs">{option.label}</span>
-              <span className="text-sm font-semibold tabular-nums text-foreground">
+              <span className="text-[10px]">{option.label}</span>
+              <span className="text-xs font-semibold tabular-nums text-foreground">
                 {option.value.toLocaleString()}
               </span>
             </button>
@@ -141,7 +141,7 @@ export function StationActivityChart({ daily }: { daily: DailyMetric[] }) {
         {daily.length === 0 ? (
           <EmptyChart>No station activity in this date range</EmptyChart>
         ) : (
-          <ChartContainer config={stationActivityConfig} className="h-65 w-full">
+          <ChartContainer config={stationActivityConfig} className="h-40 w-full">
             <BarChart
               accessibilityLayer
               data={downsample(daily)}
@@ -178,7 +178,7 @@ export function TransactionsChart({ daily }: { daily: DailyMetric[] }) {
       {daily.length === 0 ? (
         <EmptyChart>No transactions</EmptyChart>
       ) : (
-        <ResponsiveContainer width="100%" height={250}>
+        <ResponsiveContainer width="100%" height={160}>
           <LineChart
             data={downsample(daily)}
             margin={{ top: 10, right: 20, bottom: 28, left: 0 }}
@@ -225,7 +225,7 @@ export function VolumeChart({ daily }: { daily: DailyMetric[] }) {
       {daily.length === 0 ? (
         <EmptyChart>No volume dispensed</EmptyChart>
       ) : (
-        <ResponsiveContainer width="100%" height={250}>
+        <ResponsiveContainer width="100%" height={160}>
           <BarChart
             data={downsample(daily)}
             margin={{ top: 10, right: 20, bottom: 28, left: 0 }}
@@ -261,7 +261,7 @@ export function HourlyActivityChart({ hourly }: { hourly: HourlyMetric[] }) {
       {hourly.length === 0 ? (
         <EmptyChart>No activity data</EmptyChart>
       ) : (
-        <ResponsiveContainer width="100%" height={250}>
+        <ResponsiveContainer width="100%" height={160}>
           <AreaChart
             data={hourly}
             margin={{ top: 10, right: 20, bottom: 28, left: 0 }}
@@ -310,7 +310,7 @@ export function SalesChart({ daily }: { daily: DailyMetric[] }) {
       {daily.length === 0 ? (
         <EmptyChart>No sales data</EmptyChart>
       ) : (
-        <ResponsiveContainer width="100%" height={250}>
+        <ResponsiveContainer width="100%" height={160}>
           <LineChart
             data={downsample(daily)}
             margin={{ top: 10, right: 20, bottom: 28, left: 0 }}
@@ -353,7 +353,7 @@ export function DispensersChart({ dispensers }: { dispensers: DispenserMetric[] 
       {dispensers.length === 0 ? (
         <EmptyChart>No dispenser activity</EmptyChart>
       ) : (
-        <ResponsiveContainer width="100%" height={220}>
+        <ResponsiveContainer width="100%" height={140}>
           <BarChart
             data={data}
             margin={{ top: 10, right: 10, bottom: 10, left: 90 }}
@@ -404,7 +404,7 @@ export function TankCompositionChart({ tanks }: { tanks: TankStatus[] }) {
       {total === 0 ? (
         <EmptyChart>No contents reported</EmptyChart>
       ) : (
-        <ResponsiveContainer width="100%" height={220}>
+        <ResponsiveContainer width="100%" height={140}>
           <PieChart>
             <Pie
               data={data}
@@ -412,8 +412,8 @@ export function TankCompositionChart({ tanks }: { tanks: TankStatus[] }) {
               nameKey="name"
               cx="50%"
               cy="50%"
-              innerRadius={60}
-              outerRadius={80}
+              innerRadius={38}
+              outerRadius={54}
               labelLine={false}
               label={({ name, percent }: { name?: string; percent?: number }) => {
                 if (!percent || percent < 0.05) return null;
@@ -468,7 +468,7 @@ export function NozzlesChart({ nozzles }: { nozzles: NozzleMetric[] }) {
       {nozzles.length === 0 ? (
         <EmptyChart>No nozzle activity</EmptyChart>
       ) : (
-        <ResponsiveContainer width="100%" height={220}>
+        <ResponsiveContainer width="100%" height={140}>
           <BarChart
             data={data}
             margin={{ top: 10, right: 10, bottom: 10, left: 110 }}

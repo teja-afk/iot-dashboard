@@ -4,7 +4,6 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getNozzleById, listDispenserTransactions, listErrorLogs, listCpuSpecs } from "@/lib/data";
 import { getSelectedOutletId } from "@/lib/station-cookie";
-import { getFuelColor } from "@/lib/fuel-colors";
 
 function formatNumber(value: number, unit = ""): string {
   return `${value.toLocaleString()}${unit}`;
@@ -39,8 +38,6 @@ export default async function NozzleDetailPage({
     kind: "info" as const,
   }));
 
-  const fuel = getFuelColor(nozzle.product);
-
   return (
     <main className="min-h-[calc(100vh-2.75rem)] bg-[#f6f8f7] p-5 sm:p-8">
       <div className="mx-auto max-w-7xl space-y-6">
@@ -51,9 +48,7 @@ export default async function NozzleDetailPage({
           <div>
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-3xl font-semibold tracking-tight text-[#17352f]">Nozzle {nozzle.nozzleNumber}</h1>
-              <Badge className={`${fuel.bg} ${fuel.text} border ${fuel.ring}`}>
-                {nozzle.product}
-              </Badge>
+              {nozzle.product ? <Badge className="bg-slate-100 text-slate-700">{nozzle.product}</Badge> : null}
             </div>
             <p className="mt-2 font-mono text-sm text-slate-400">{nozzle.id}</p>
             <p className="mt-2 text-sm text-slate-500">
@@ -104,7 +99,6 @@ export default async function NozzleDetailPage({
                 <CardContent className="py-5">
                   <ol className="space-y-5">
                     {events.map((event) => {
-                      const evFuel = getFuelColor(event.product);
                       return (
                         <li key={event.id} className="flex gap-3">
                           <span className="mt-0.5 size-4 shrink-0 rounded-full bg-emerald-600" aria-hidden="true" />
@@ -114,10 +108,7 @@ export default async function NozzleDetailPage({
                               <time className="text-xs text-slate-400">{event.time}</time>
                             </div>
                             <p className="mt-1 text-sm text-slate-500">{event.description}</p>
-                            <span className={`mt-1.5 inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[11px] font-medium ${evFuel.bg} ${evFuel.text}`}>
-                              <span className={`size-2 rounded-full ${evFuel.dot}`} aria-hidden="true" />
-                              {event.product}
-                            </span>
+                            {event.product ? <p className="mt-1.5 text-xs text-slate-500">Product: {event.product}</p> : null}
                           </div>
                         </li>
                       );

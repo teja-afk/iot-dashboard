@@ -5,14 +5,14 @@ function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       data-slot="card"
-      className={cn("flex flex-col gap-5 rounded-xl border bg-card py-5 text-card-foreground shadow-sm", className)}
+      className={cn("flex flex-col gap-3 rounded-xl border bg-card py-3 text-card-foreground shadow-sm", className)}
       {...props}
     />
   );
 }
 
 function CardHeader({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div data-slot="card-header" className={cn("grid gap-1.5 px-5", className)} {...props} />;
+  return <div data-slot="card-header" className={cn("grid gap-1 px-3", className)} {...props} />;
 }
 
 function CardTitle({ className, ...props }: HTMLAttributes<HTMLHeadingElement>) {
@@ -24,11 +24,11 @@ function CardDescription({ className, ...props }: HTMLAttributes<HTMLParagraphEl
 }
 
 function CardContent({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div data-slot="card-content" className={cn("px-5", className)} {...props} />;
+  return <div data-slot="card-content" className={cn("px-3", className)} {...props} />;
 }
 
 function CardFooter({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div data-slot="card-footer" className={cn("flex items-center border-t px-5 pt-4", className)} {...props} />;
+  return <div data-slot="card-footer" className={cn("flex items-center border-t px-3 pt-3", className)} {...props} />;
 }
 
 export { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle };

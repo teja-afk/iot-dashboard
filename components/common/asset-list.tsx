@@ -6,6 +6,7 @@ import { ArrowUpRight, Cable, Database, FileChartColumn, Fuel, Search } from "lu
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { PageShell } from "@/components/layout/page-shell";
 import type { OverviewItem } from "@/types";
 
 const statusStyles: Record<OverviewItem["statusTone"], string> = {
@@ -46,19 +47,18 @@ export function AssetList({
   }, [items, query]);
 
   return (
-    <main className="min-h-[calc(100vh-2.75rem)] bg-[#f6f8f7] p-5 sm:p-8">
-      <div className="mx-auto max-w-7xl space-y-7">
-        <header className="flex flex-wrap items-end justify-between gap-4">
+    <PageShell>
+        <header className="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h1 className="text-3xl font-semibold tracking-tight text-[#17352f]">{title}</h1>
-            <p className="mt-2 text-sm text-slate-500">{description}</p>
+            <h1 className="text-xl font-semibold tracking-tight text-[#17352f] sm:text-2xl">{title}</h1>
+            <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">{description}</p>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <Link href={reportsHref} className="inline-flex h-9 items-center gap-2 rounded-md border border-[#cde4dd] bg-white px-3 text-sm font-medium text-[#16806c] transition-colors hover:bg-[#e8f6f1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16806c]">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href={reportsHref} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#cde4dd] bg-white px-2.5 text-xs font-medium text-[#16806c] transition-colors hover:bg-[#e8f6f1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16806c] sm:h-9 sm:px-3 sm:text-sm">
               <FileChartColumn aria-hidden="true" className="size-4" /> Reports
               <ArrowUpRight aria-hidden="true" className="size-3.5" />
             </Link>
-            <Badge className="border-[#cde4dd] bg-white px-3 py-2 text-[#16806c]">
+            <Badge className="border-[#cde4dd] bg-white px-2 py-1 text-xs text-[#16806c] sm:px-3 sm:py-1.5">
               <span className="size-2 rounded-full bg-emerald-500" />
               {items.length} assets · {items.filter((item) => item.statusTone === "good").length} {statusSummaryLabel}
             </Badge>
@@ -72,42 +72,42 @@ export function AssetList({
             onChange={(event) => setQuery(event.target.value)}
             placeholder={searchPlaceholder}
             aria-label={searchPlaceholder}
-            className="h-10 bg-white pl-9"
+            className="h-8 bg-white pl-9 sm:h-9"
           />
         </div>
 
         {visibleItems.length > 0 ? (
           <section
             aria-label={`${title} list`}
-            className={`grid gap-4 sm:grid-cols-2 ${columns === 4 ? "xl:grid-cols-4" : "xl:grid-cols-3"}`}
+            className={`grid grid-cols-2 gap-2 sm:gap-3 ${columns === 4 ? "lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5" : "lg:grid-cols-3 xl:grid-cols-4"}`}
           >
 {visibleItems.map((item) => {
                const Icon = item.icon ? iconMap[item.icon] : undefined;
                return (
                  <Link key={item.id} href={item.href} className="group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16806c]">
-                   <Card className="gap-4 border-[#dce9e5] transition-shadow group-hover:shadow-md">
-                     <CardHeader className="grid-cols-[minmax(0,1fr)_auto] items-start">
-                       <div className="flex min-w-0 items-start gap-3">
+                   <Card className="gap-2 border-[#dce9e5] py-2 transition-shadow group-hover:shadow-md">
+                     <CardHeader className="grid-cols-[minmax(0,1fr)_auto] items-start px-3">
+                       <div className="flex min-w-0 items-start gap-2">
                          {Icon ? (
-                           <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#e8f6f1] text-[#16806c]">
-                             <Icon aria-hidden="true" className="size-5" />
+                           <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#e8f6f1] text-[#16806c]">
+                             <Icon aria-hidden="true" className="size-4" />
                            </span>
                          ) : null}
                          <div className="min-w-0">
-                          <CardTitle className="truncate text-base text-[#17352f]">{item.name}</CardTitle>
-                          <p className="mt-1 truncate font-mono text-xs text-slate-400">{item.id}</p>
+                          <CardTitle className="truncate text-sm text-[#17352f]">{item.name}</CardTitle>
+                          <p className="mt-0.5 truncate font-mono text-[10px] text-slate-400">{item.id}</p>
                         </div>
                       </div>
-                      <Badge className={statusStyles[item.statusTone]}>{item.status}</Badge>
+                      <Badge className={`${statusStyles[item.statusTone]} text-[10px]`}>{item.status}</Badge>
                       {item.subtitle ? (
-                        <p className="col-span-2 text-sm text-slate-500">{item.subtitle}</p>
+                        <p className="col-span-2 truncate text-xs text-slate-500">{item.subtitle}</p>
                       ) : null}
                     </CardHeader>
                     <CardContent>
                       {item.visual ? (
-                        <div className="mb-4">{item.visual}</div>
+                        <div className="mb-2">{item.visual}</div>
                       ) : item.progress !== undefined ? (
-                        <div className="mb-4">
+                        <div className="mb-2">
                           <div className="mb-2 flex justify-between text-xs text-slate-500">
                             <span>{item.progressLabel ?? "Capacity"}</span>
                             <span className="font-semibold text-[#17352f]">{item.progress}%</span>
@@ -117,16 +117,16 @@ export function AssetList({
                           </div>
                         </div>
                       ) : null}
-                      <dl className="grid grid-cols-2 gap-x-3 gap-y-4">
+                      <dl className="grid grid-cols-2 gap-x-3 gap-y-2">
                         {item.metrics.map((metric) => (
                           <div key={metric.label} className="min-w-0">
-                            <dt className="text-[11px] uppercase tracking-wide text-slate-400">{metric.label}</dt>
-                            <dd className="mt-1 truncate text-sm font-medium text-[#17352f]">{metric.value}</dd>
+                            <dt className="text-[10px] uppercase tracking-wide text-slate-400">{metric.label}</dt>
+                            <dd className="mt-0.5 truncate text-xs font-medium text-[#17352f]">{metric.value}</dd>
                           </div>
                         ))}
                       </dl>
                     </CardContent>
-                    <CardFooter className="justify-between border-[#edf3f0] pt-3 text-xs text-slate-500">
+                    <CardFooter className="justify-between border-[#edf3f0] px-3 pt-2 text-[10px] text-slate-500 sm:text-xs">
                       <span>View telemetry and maintenance</span>
                       <span className="inline-flex items-center gap-1 font-semibold text-[#16806c]">
                         Details <ArrowUpRight aria-hidden="true" className="size-3.5" />
@@ -138,12 +138,11 @@ export function AssetList({
             })}
           </section>
         ) : (
-          <div className="rounded-xl border border-dashed border-[#c8ddd7] bg-white p-12 text-center text-sm text-slate-500">
+          <div className="rounded-xl border border-dashed border-[#c8ddd7] bg-white p-8 text-center text-sm text-slate-500">
             No equipment matches “{query}”. Try another ID or search term.
           </div>
         )}
-      </div>
-    </main>
+    </PageShell>
   );
 }
 
@@ -156,10 +155,10 @@ export function DetailCard({
 }) {
   return (
     <Card className="gap-0 border-[#dce9e5] py-0">
-      <CardHeader className="border-b border-[#edf3f0] py-4">
-        <CardTitle className="text-base text-[#17352f]">{title}</CardTitle>
+      <CardHeader className="border-b border-[#edf3f0] py-2">
+        <CardTitle className="text-sm text-[#17352f]">{title}</CardTitle>
       </CardHeader>
-      <CardContent className="py-5">
+      <CardContent className="py-3">
         <p className="text-sm text-slate-500">{value}</p>
       </CardContent>
     </Card>

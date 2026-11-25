@@ -7,6 +7,7 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/componen
 import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
 import { StationSelectButton } from "@/components/common/station-select-button";
+import { PageShell } from "@/components/layout/page-shell";
 import { useMemo, useState } from "react";
 import type { StationRecord } from "@/types";
 
@@ -25,15 +26,12 @@ export default function StationListPage({ stations }: { stations: StationRecord[
   );
 
   return (
-    <main className="min-h-[calc(100vh-2.75rem)] bg-[#f6f8f7] p-5 sm:p-8">
-      <div className="mx-auto max-w-7xl space-y-7">
-        <header className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-semibold tracking-tight text-[#17352f]">Stations</h1>
-            <p className="mt-2 text-sm text-slate-500">
-              Select a station to view its dashboard data.
-            </p>
-          </div>
+    <PageShell>
+        <header>
+          <h1 className="text-xl font-semibold tracking-tight text-[#17352f] sm:text-2xl">Stations</h1>
+          <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">
+            Select a station to view its dashboard data.
+          </p>
         </header>
 
         <div className="relative max-w-md">
@@ -43,31 +41,31 @@ export default function StationListPage({ stations }: { stations: StationRecord[
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search station name or outlet ID…"
             aria-label="Search stations"
-            className="h-10 pl-9"
+            className="h-8 pl-9 sm:h-9"
           />
         </div>
 
         {filteredStations.length > 0 ? (
-          <section aria-label="Stations list" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <section aria-label="Stations list" className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
             {filteredStations.map((station) => (
-              <Card key={station.id} className="gap-4 border-[#dce9e5] transition-shadow hover:shadow-md">
+              <Card key={station.id} className="gap-2 border-[#dce9e5] py-2 transition-shadow hover:shadow-md">
                 <CardHeader className="grid-cols-[minmax(0,1fr)_auto] items-start">
                   <div className="flex min-w-0 items-start gap-3">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#e8f6f1] text-[#16806c]">
-                      <Building2 className="size-5" aria-hidden="true" />
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#e8f6f1] text-[#16806c]">
+                      <Building2 className="size-4" aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
-                      <CardTitle className="truncate text-base text-[#17352f]">{station.name}</CardTitle>
-                      <p className="mt-1 truncate font-mono text-xs text-slate-400">{station.retailOutletId}</p>
+                      <CardTitle className="truncate text-sm text-[#17352f]">{station.name}</CardTitle>
+                      <p className="mt-0.5 truncate font-mono text-[10px] text-slate-400">{station.retailOutletId}</p>
                     </div>
                   </div>
                   <Badge className={station.active ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}>
                     {station.active ? "Active" : "Inactive"}
                   </Badge>
-                  <p className="col-span-2 text-sm text-slate-500">{station.location}</p>
+                  <p className="col-span-2 truncate text-xs text-slate-500">{station.location}</p>
                 </CardHeader>
                 <CardContent className="pt-0">
-                  <dl className="grid grid-cols-2 gap-x-3 gap-y-4">
+                  <dl className="grid grid-cols-2 gap-x-3 gap-y-2">
                     <div className="min-w-0">
                       <dt className="text-[11px] uppercase tracking-wide text-slate-400">Dealer</dt>
                       <dd className="mt-1 truncate text-sm font-medium text-[#17352f]">{station.dealerName}</dd>
@@ -99,11 +97,10 @@ export default function StationListPage({ stations }: { stations: StationRecord[
             ))}
           </section>
         ) : (
-          <div className="rounded-xl border border-dashed border-[#c8ddd7] bg-white p-12 text-center text-sm text-slate-500">
+          <div className="rounded-xl border border-dashed border-[#c8ddd7] bg-white p-8 text-center text-sm text-slate-500">
             No stations match “{query}”.
           </div>
         )}
-      </div>
-    </main>
+    </PageShell>
   );
 }

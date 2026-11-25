@@ -106,7 +106,7 @@ export function GlobalStationSearch() {
     isOpen && trimmedQuery.length > 0 && !isSearching && visibleResults.length === 0;
 
   return (
-    <div ref={containerRef} className="relative inline-block w-[280px]">
+    <div ref={containerRef} className="relative inline-block w-36 sm:w-[220px] lg:w-[280px]">
       <Input
         role="combobox"
         aria-expanded={isOpen}

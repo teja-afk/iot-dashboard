@@ -59,29 +59,10 @@ export function DashboardHeader({
   const breadcrumbs = getBreadcrumbs(pathname);
 
   return (
-    <header className="border-b border-[#dce9e5] bg-white/90">
-      <div className="flex min-h-12 items-center justify-between gap-3 px-4 py-2 sm:px-6">
-        {currentStation ? (
-          <div className="flex min-w-0 max-w-60 items-center gap-2 rounded-lg border border-[#b7d9cf] bg-[#e8f6f1] px-3 py-1.5 sm:max-w-70">
-            <span className="truncate text-base font-semibold text-[#12594e] sm:text-lg">
-              {currentStation.name}
-            </span>
-            <span className="hidden shrink-0 font-mono text-xs font-medium text-[#397866] sm:inline">
-              {currentStation.retailOutletId}
-            </span>
-          </div>
-        ) : null}
-        <div className="flex shrink-0 items-center gap-3">
-          <GlobalStationSearch />
-          <div className="inline-flex shrink-0 items-center font-mono text-sm font-semibold tabular-nums text-black">
-            <Clock />
-          </div>
-        </div>
-      </div>
-
-      <div className="flex min-h-14 items-center justify-between gap-4 border-t border-[#edf3f0] bg-[#fbfdfc] px-4 py-2 sm:px-6">
-        <Breadcrumb className="min-w-0">
-          <BreadcrumbList className="flex-nowrap overflow-hidden">
+    <header className="shrink-0 border-b border-[#dce9e5] bg-white/90">
+      <div className="flex min-h-10 items-center gap-2 px-3 py-1.5 sm:gap-3 sm:px-4">
+        <Breadcrumb className="min-w-0 flex-1">
+          <BreadcrumbList className="flex-nowrap overflow-hidden text-xs sm:text-sm">
             {breadcrumbs.map((entry, index) => (
               <Fragment key={`${entry.label}-${index}`}>
                 {index > 0 && <BreadcrumbSeparator />}
@@ -99,6 +80,23 @@ export function DashboardHeader({
           </BreadcrumbList>
         </Breadcrumb>
 
+        {currentStation ? (
+          <div className="hidden min-w-0 max-w-52 items-center gap-1.5 rounded-md border border-[#b7d9cf] bg-[#e8f6f1] px-2 py-1 sm:flex lg:max-w-64">
+            <span className="truncate text-sm font-semibold text-[#12594e]">
+              {currentStation.name}
+            </span>
+            <span className="hidden shrink-0 font-mono text-[10px] font-medium text-[#397866] lg:inline">
+              {currentStation.retailOutletId}
+            </span>
+          </div>
+        ) : null}
+
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <GlobalStationSearch />
+          <div className="inline-flex shrink-0 items-center font-mono text-xs font-semibold tabular-nums text-black sm:text-sm">
+            <Clock />
+          </div>
+        </div>
       </div>
     </header>
   );
