@@ -1,6 +1,34 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getMongoDatabase } from "@/lib/mongodb"
 
+const EXTERNAL_ENDPOINT = process.env.SET_RATE_EXTERNAL_ENDPOINT
+
+async function sendToExternalEndpoint(data: Record<string, unknown>) {
+  if (!EXTERNAL_ENDPOINT) {
+    console.log("External endpoint not configured, skipping external send")
+    return { success: true, skipped: true }
+  }
+
+  try {
+    const response = await fetch(EXTERNAL_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    })
+
+    if (!response.ok) {
+      const text = await response.text()
+      console.error("External endpoint error:", response.status, text)
+      return { success: false, error: `HTTP ${response.status}: ${text}` }
+    }
+
+    return { success: true }
+  } catch (error) {
+    console.error("Failed to send to external endpoint:", error)
+    return { success: false, error: error instanceof Error ? error.message : "Unknown error" }
+  }
+}
+
 export async function POST(request: NextRequest) {
   try {
     let body
@@ -38,26 +66,34 @@ export async function POST(request: NextRequest) {
     }
 
     const database = await getMongoDatabase()
-    const collection = database.collection("dispenser_rates")
+    const collection = database.collection("SetRate")
+
+    const now = new Date().toISOString()
 
     const document = {
       dispenser_sr_no: dispenser_sr_no.trim(),
       product,
       rate: parseFloat(rate.toFixed(2)),
       ro_area: ro_area.trim(),
-      created_at: new Date(),
-      updated_at: new Date(),
+      created_at: now,
+      updated_at: now,
     }
 
     const result = await collection.insertOne(document)
 
+    const savedData = {
+      ...document,
+      _id: result.insertedId.toString(),
+    }
+
+    // Send to external endpoint (async, don't block response)
+    const externalResult = await sendToExternalEndpoint(savedData)
+
     return NextResponse.json({
       success: true,
       message: "Rate saved successfully",
-      data: {
-        ...document,
-        _id: result.insertedId.toString(),
-      },
+      data: savedData,
+      external: externalResult,
     })
   } catch (error) {
     console.error("Error saving rate:", error)

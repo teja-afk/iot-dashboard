@@ -35,6 +35,12 @@ interface SubmitResponse {
     rate: number
     ro_area: string
     created_at: string
+    _id: string
+  }
+  external?: {
+    success: boolean
+    skipped?: boolean
+    error?: string
   }
 }
 
@@ -137,9 +143,19 @@ export function SetRateForm() {
       if (response.ok && result.success) {
         const jsonData = prepareJson()
         setJsonOutput(jsonData)
+        let message = result.message || "Rate saved successfully"
+        if (result.external) {
+          if (result.external.skipped) {
+            message += " (external endpoint not configured)"
+          } else if (result.external.success) {
+            message += " & sent to external endpoint"
+          } else {
+            message += ` (external send failed: ${result.external.error})`
+          }
+        }
         setSubmitStatus({
           type: "success",
-          message: result.message || "Rate saved successfully",
+          message,
         })
         setFormData({ dispenser_sr_no: "", product: "", rate: "", ro_area: "" })
       } else {
