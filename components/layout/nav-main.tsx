@@ -51,7 +51,6 @@ export function NavMain({
 
   return (
     <SidebarGroup>
-      <SidebarGroupLabel>Platform</SidebarGroupLabel>
       <SidebarMenu>
         {items.map((item) => {
           const itemIsActive =
@@ -69,7 +68,7 @@ export function NavMain({
                 render={<Link href={item.url} />}
               >
                 {item.icon}
-                <span>{item.title}</span>
+                <span className="text-[10px] sm:text-xs">{item.title}</span>
                 {count !== undefined && <span className="ml-auto text-xs text-muted-foreground">{count}</span>}
               </SidebarMenuButton>
             </SidebarMenuItem>

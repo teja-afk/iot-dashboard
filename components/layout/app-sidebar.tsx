@@ -9,11 +9,10 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarHeader,
-  SidebarRail,
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { GalleryVerticalEndIcon, LayoutDashboardIcon, DatabaseIcon, FuelIcon, CableIcon, ListChecksIcon, BarChart3Icon, DollarSignIcon } from "lucide-react";
+import { GalleryVerticalEndIcon, LayoutDashboardIcon, DatabaseIcon, FuelIcon, CableIcon, ListChecksIcon, BarChart3Icon, DollarSignIcon, PanelLeftIcon } from "lucide-react";
 
 const navMain = [
   {
@@ -68,21 +67,27 @@ export function AppSidebar({
   nozzleCount: number;
   user?: { name: string; email: string; avatar: string };
 }) {
-  const { state } = useSidebar();
+  const { state, isMobile, toggleSidebar } = useSidebar();
 
   return (
     <Sidebar collapsible="icon" {...props}>
-      <SidebarHeader className="flex-row items-center justify-between gap-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:px-0">
+      <SidebarHeader className="hidden flex-row items-center justify-between gap-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:px-0 md:flex">
         <div className="flex min-w-0 items-center gap-2 group-data-[collapsible=icon]:w-full group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-            <GalleryVerticalEndIcon aria-hidden="true" className="size-5" />
-          </span>
+          <button
+            type="button"
+            onClick={() => { if (state === "collapsed" && !isMobile) toggleSidebar(); }}
+            className="relative flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+            aria-label="Toggle Sidebar"
+          >
+<GalleryVerticalEndIcon aria-hidden="true" className="size-5 transition-opacity duration-150 group-data-[collapsible=icon]:group-hover:opacity-0" />
+<PanelLeftIcon aria-hidden="true" className="absolute size-4 opacity-0 transition-opacity duration-150 group-data-[collapsible=icon]:group-hover:opacity-100" />
+          </button>
           <span className="grid min-w-0 group-data-[collapsible=icon]:hidden">
-            <span className="truncate text-sm font-semibold">Dover</span>
-            <span className="truncate text-xs text-muted-foreground">Station network</span>
+            <span className="truncate text-xs font-semibold sm:text-sm">Dover</span>
+            <span className="truncate text-[10px] text-muted-foreground sm:text-xs">Station network</span>
           </span>
         </div>
-        {state === "expanded" && <SidebarTrigger className="shrink-0" />}
+        {!isMobile && state === "expanded" && <SidebarTrigger className="shrink-0" />}
       </SidebarHeader>
       <SidebarContent>
         <NavMain
@@ -90,10 +95,9 @@ export function AppSidebar({
           counts={{ station: stationCount, tank: tankCount, dispenser: dispenserCount, nozzle: nozzleCount }}
         />
       </SidebarContent>
-      <SidebarFooter>
-        <NavUser user={user ?? { name: "Service Engineer", email: "m@example.com", avatar: "/avatars/shadcn.jpg" }} />
-      </SidebarFooter>
-      <SidebarRail />
-    </Sidebar>
+        <SidebarFooter>
+          <NavUser user={user ?? { name: "Service Engineer", email: "m@example.com", avatar: "/avatars/shadcn.jpg" }} />
+        </SidebarFooter>
+      </Sidebar>
   );
 }
