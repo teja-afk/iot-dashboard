@@ -42,23 +42,40 @@ export async function POST(request: NextRequest) {
       )
     }
     console.log("Parsed body:", body)
-    const { dispenser_sr_no, product, rate, ro_area } = body
+    const {
+      DispenserSrNo, Nza, Dua, Product, Rate, RoArea,
+      dispenser_sr_no, nozzle_number, nozzle_id, dua, product, rate, ro_area,
+    } = body
 
-    if (!dispenser_sr_no || !product || rate === undefined || !ro_area) {
+    const dispenserSrNo = DispenserSrNo ?? dispenser_sr_no
+    const productValue = Product ?? product
+    const rateValue = Rate ?? rate
+    const roArea = RoArea ?? ro_area
+    const nza = Nza ?? nozzle_id ?? nozzle_number
+    const duaValue = Dua ?? dua
+
+    if (!dispenserSrNo || !productValue || rateValue === undefined || !roArea) {
       return NextResponse.json(
         { success: false, message: "All fields are required" },
         { status: 400 }
       )
     }
 
-    if (typeof rate !== "number" || rate <= 0) {
+    if (!nza) {
+      return NextResponse.json(
+        { success: false, message: "Nozzle number (Nza) is required" },
+        { status: 400 }
+      )
+    }
+
+    if (typeof rateValue !== "number" || rateValue <= 0) {
       return NextResponse.json(
         { success: false, message: "Rate must be a positive number" },
         { status: 400 }
       )
     }
 
-    if (!/^\d+(\.\d{1,2})?$/.test(rate.toString())) {
+    if (!/^\d+(\.\d{1,2})?$/.test(rateValue.toString())) {
       return NextResponse.json(
         { success: false, message: "Rate must have up to 2 decimal places" },
         { status: 400 }
@@ -69,14 +86,17 @@ export async function POST(request: NextRequest) {
     const collection = database.collection("SetRate")
 
     const now = new Date().toISOString()
+    const duaValueStr = typeof duaValue === "string" ? duaValue.trim() : ""
 
     const document = {
-      dispenser_sr_no: dispenser_sr_no.trim(),
-      product,
-      rate: parseFloat(rate.toFixed(2)),
-      ro_area: ro_area.trim(),
-      created_at: now,
-      updated_at: now,
+      DispenserSrNo: String(dispenserSrNo).trim(),
+      Nza: String(nza).trim(),
+      Dua: duaValueStr,
+      Product: productValue,
+      Rate: parseFloat(rateValue.toFixed(2)),
+      RoArea: String(roArea).trim(),
+      CreatedAt: now,
+      UpdatedAt: now,
     }
 
     const result = await collection.insertOne(document)

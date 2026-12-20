@@ -1,5 +1,5 @@
 import { AppSidebar } from "@/components/layout/app-sidebar";
-import { DashboardHeader } from "@/components/layout/dashboard-header";
+import { DashboardHeader, DashboardBreadcrumb } from "@/components/layout/dashboard-header";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { getSelectedOutletId } from "@/lib/station-cookie";
 import { getCurrentSession } from "@/lib/auth-actions";
@@ -52,6 +52,7 @@ export default async function DashboardLayout({
               : undefined
           }
         />
+        <DashboardBreadcrumb />
         {children}
       </main>
     </SidebarProvider>

@@ -157,6 +157,7 @@ export default async function TankDetailPage({
                 <div className="grid gap-6 md:grid-cols-[minmax(220px,0.8fr)_minmax(0,1.2fr)] md:items-center">
                   <TankLevelGraphic
                     id={tank.id}
+                    product={tank.product}
                     fuelLevelLiters={latest?.fuelLevelLiters ?? null}
                     waterLevelLiters={latest?.waterLevelLiters ?? null}
                     ullageLiters={latest?.ullageLiters ?? null}

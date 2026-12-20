@@ -1,40 +1,100 @@
+"use client";
+
 import Link from "next/link";
-import { ArrowUpRight, AlertTriangle, Cpu } from "lucide-react";
+import { useState } from "react";
+import { ArrowUpRight, AlertTriangle, Cpu, Plus, Edit3 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getDispenserBySerial, listNozzlesByDispenserId, listDispenserTransactions, listErrorLogs, listCpuSpecs } from "@/lib/data";
-import { getSelectedOutletId } from "@/lib/station-cookie";
 import { getFuelColor } from "@/lib/fuel-colors";
+import type {
+  DispenserAsset,
+  NozzleSummary,
+  DispenserTransaction,
+  NozzleErrorLog,
+  NozzleCpuSpec,
+  OutletId,
+} from "@/types";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { SetRateForm } from "@/components/set-rate/set-rate-form";
+import { SetDensityForm } from "@/components/set-rate/set-density-form";
+
+const NUMBER_LOCALE = "en-IN";
 
 function formatNumber(value: number, unit = ""): string {
-  return `${value.toLocaleString()}${unit}`;
+  return `${value.toLocaleString(NUMBER_LOCALE)}${unit}`;
 }
 
-export default async function DispenserDetailPage({
-  params,
+function formatTotalizer(value: string, unit = ""): string {
+  const parsed = Number(value.replace(/,/g, ""));
+  if (!Number.isFinite(parsed)) return value === "—" ? value : `${value}${unit}`;
+  return `${parsed.toLocaleString(NUMBER_LOCALE, { maximumFractionDigits: 2 })}${unit}`;
+}
+
+type SheetAction = "rate" | "density";
+
+const ONLINE_WINDOW_MS = 15 * 60 * 1000;
+
+function isWithinOnlineWindow(datetime: string | undefined, now: number): boolean {
+  if (!datetime) return false;
+  const normalized = datetime.includes("T") ? datetime : datetime.replace(" ", "T");
+  const timestamp = new Date(normalized).getTime();
+  if (Number.isNaN(timestamp)) return false;
+  return now - timestamp <= ONLINE_WINDOW_MS && timestamp <= now;
+}
+
+export default function DispenserDetailPage({
+  dispenserId,
+  outletId,
+  dispenser,
+  nozzles,
+  activity,
+  errorLogs,
+  cpuSpecs,
 }: {
-  params: Promise<{ dispenserId: string }>;
+  dispenserId: string;
+  outletId?: OutletId;
+  dispenser: DispenserAsset;
+  nozzles: NozzleSummary[];
+  activity: DispenserTransaction[];
+  errorLogs: NozzleErrorLog[];
+  cpuSpecs: NozzleCpuSpec[];
 }) {
-  const { dispenserId } = await params;
-  const outletId = await getSelectedOutletId();
-  const [dispenser, nozzles, activity, errorLogs, cpuSpecs] = await Promise.all([
-    getDispenserBySerial(dispenserId, outletId),
-    listNozzlesByDispenserId(dispenserId, outletId),
-    listDispenserTransactions(dispenserId, outletId),
-    listErrorLogs(dispenserId, undefined, outletId),
-    listCpuSpecs(dispenserId, undefined, outletId),
-  ]);
   if (!dispenser) return null;
+
+  const [sheet, setSheet] = useState<{ nozzle: NozzleSummary; type: SheetAction } | null>(null);
+  const isOnline = isWithinOnlineWindow(dispenser.latestTransaction?.datetime, Date.now());
+
+  // Nozzle counts are 1/2/3/4/6/8 by dispenser configuration: keep a single
+  // row up to 4 nozzles, then wrap the remainder onto the next row.
+  const nozzleGridColumns = Math.min(Math.max(nozzles.length, 1), 4);
+  const nozzleGridClass =
+    nozzleGridColumns === 1
+      ? "sm:grid-cols-1"
+      : nozzleGridColumns === 2
+        ? "sm:grid-cols-2"
+        : nozzleGridColumns === 3
+          ? "sm:grid-cols-3"
+          : "sm:grid-cols-4";
 
   const nozzleItems = nozzles.map((nozzle) => ({
     id: nozzle.id,
-    name: `Nozzle ${nozzle.nozzleNumber}`,
+    name: `NZA ${nozzle.nozzleNumber}`,
     href: `/nozzles/${encodeURIComponent(nozzle.id)}`,
-    status: "Observed",
     statusTone: "info" as const,
-    description: `Nozzle number ${nozzle.nozzleNumber} observed on dispenser telemetry.`,
+    description: `DUA ${nozzle.dua}`,
+    dispenserSerial: nozzle.dispenserSerial,
+    nozzleNumber: nozzle.nozzleNumber,
+    dua: nozzle.dua,
     metrics: [
-      { label: "Records", value: nozzle.transactionCount.toLocaleString() },
+      { label: "Records", value: nozzle.transactionCount.toLocaleString(NUMBER_LOCALE) },
       { label: "Volume", value: formatNumber(nozzle.totalVolume, " L") },
       { label: "Amount", value: formatNumber(nozzle.totalAmount) },
     ],
@@ -44,30 +104,30 @@ export default async function DispenserDetailPage({
 
   const recentEvents = activity.slice(0, 8).map((transaction) => ({
     id: transaction.id,
-    title: `Nozzle ${transaction.nozzleNumber} telemetry`,
+    title: `Nozzle ${transaction.nozzleNumber} (DUA ${transaction.dua}) telemetry`,
     description: `Volume ${formatNumber(transaction.volume ?? 0, " L")} · amount ${formatNumber(transaction.amount ?? 0)} · receipt ${transaction.receiptNumber}`,
     time: transaction.datetime,
     kind: "info" as const,
     product: transaction.product,
   }));
 
+  // Configuration from the dispensers collection, e.g. "2422", "1111".
+  const configuration = dispenser.configuration ?? "—";
+
   return (
     <main className="min-h-[calc(100vh-2.75rem)] bg-[#f6f8f7] p-5 sm:p-8">
-      <div className="mx-auto max-w-7xl space-y-6">
-        <Link href="/dispensers" className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-[#16806c]">
-          <span aria-hidden="true" className="size-4">←</span> Back to dispensers
-        </Link>
+      <div className="mx-auto max-w-7xl space-y-6 pb-8 sm:pb-10">
+        
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-3xl font-semibold tracking-tight text-[#17352f]">{dispenser.serialNumber}</h1>
-              <Badge className={dispenser.latestTransaction ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}>
-                {dispenser.latestTransaction ? "Telemetry recorded" : "No telemetry"}
+              <Badge className={isOnline ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}>
+                {isOnline ? "Online" : "Offline"}
               </Badge>
             </div>
-            <p className="mt-2 font-mono text-sm text-slate-400">{dispenser.id}</p>
             <p className="mt-2 text-sm text-slate-500">
-              Retail outlet {dispenser.retailOutletId} · batch {dispenser.batchNumber}
+              Configuration: <span className="font-medium text-[#17352f]">{configuration}</span>
             </p>
           </div>
         </div>
@@ -76,44 +136,39 @@ export default async function DispenserDetailPage({
           <Card className="gap-2 border-[#dce9e5] py-4">
             <CardContent className="space-y-2">
               <p className="text-xs font-medium text-slate-500">Telemetry records</p>
-              <p className="text-2xl font-semibold tracking-tight text-[#17352f]">{dispenser.transactionCount.toLocaleString()}</p>
-              <p className="text-xs text-slate-400">Records available for this dispenser</p>
+              <p className="text-2xl font-semibold tracking-tight text-[#17352f]">{dispenser.transactionCount.toLocaleString(NUMBER_LOCALE)}</p>
+              
             </CardContent>
           </Card>
           <Card className="gap-2 border-[#dce9e5] py-4">
             <CardContent className="space-y-2">
               <p className="text-xs font-medium text-slate-500">Observed volume</p>
               <p className="text-2xl font-semibold tracking-tight text-[#17352f]">{formatNumber(dispenser.totalVolume, " L")}</p>
-              <p className="text-xs text-slate-400">Sum of reported volume values</p>
+              
             </CardContent>
           </Card>
           <Card className="gap-2 border-[#dce9e5] py-4">
             <CardContent className="space-y-2">
               <p className="text-xs font-medium text-slate-500">Observed amount</p>
               <p className="text-2xl font-semibold tracking-tight text-[#17352f]">{formatNumber(dispenser.totalAmount)}</p>
-              <p className="text-xs text-slate-400">Sum of reported amount values</p>
+              
             </CardContent>
           </Card>
           <Card className="gap-2 border-[#dce9e5] py-4">
             <CardContent className="space-y-2">
               <p className="text-xs font-medium text-slate-500">Observed nozzles</p>
               <p className="text-2xl font-semibold tracking-tight text-[#17352f]">{String(nozzles.length)}</p>
-              <p className="text-xs text-slate-400">Unique nza values in telemetry</p>
+              
             </CardContent>
           </Card>
         </section>
 
         {/* Observed nozzles in horizontal row-wise layout */}
         <Card className="gap-0 border-[#dce9e5] py-0">
-          <CardHeader className="border-b border-[#edf3f0] py-4">
-            <CardTitle className="text-base text-[#17352f]">Observed nozzles · {nozzles.length}</CardTitle>
-            <CardDescription>
-              Nozzle numbers are derived from telemetry records for this dispenser serial.
-            </CardDescription>
-          </CardHeader>
+          
           <CardContent className="py-5">
             {nozzleItems.length ? (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <div className={`grid gap-4 ${nozzleGridClass}`}>
                 {nozzleItems.map((item) => {
   const itemFuel = getFuelColor(item.product);
   return (
@@ -130,12 +185,13 @@ export default async function DispenserDetailPage({
             >
               {item.name}
             </Link>
-            <p className="truncate font-mono text-[11px] text-slate-400">{item.id}</p>
+            {item.description ? (
+              <p className="mt-0.5 truncate font-mono text-[11px] text-slate-400">
+                {item.description}
+              </p>
+            ) : null}
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1.5">
-            <Badge className="bg-sky-50 text-[10px] text-sky-700 shrink-0">
-              {item.status}
-            </Badge>
             {item.product ? (
               <Badge className={`${itemFuel.bg} ${itemFuel.text} border ${itemFuel.ring} text-[10px] inline-flex items-center gap-1`}>
                 <span className={`size-1.5 rounded-full ${itemFuel.dot}`} aria-hidden="true" />
@@ -144,7 +200,6 @@ export default async function DispenserDetailPage({
             ) : null}
           </div>
         </div>
-        <p className="mt-3 text-xs text-slate-500 line-clamp-2">{item.description}</p>
       </div>
 
       <div className="mt-4 border-t border-[#edf3f0] pt-3">
@@ -160,18 +215,42 @@ export default async function DispenserDetailPage({
             </div>
           ))}
         </div>
-        <div className="mt-3 border-t border-[#edf3f0]/60 pt-2.5 text-xs text-slate-500">
-          <span className="inline-flex flex-col items-end gap-1 font-semibold text-[#16806c]">
-            {item.latestTransaction ? (
-              <>
-                <span>Amount totalizer {item.latestTransaction.amountTotalizer}</span>
-                <span>Volume totalizer {item.latestTransaction.volumeTotalizer}</span>
-                <span>{item.latestTransaction.datetime}</span>
-              </>
-            ) : (
-              <span>—</span>
-            )}
-          </span>
+        <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2">
+          <div className="min-w-0">
+            <dt className="text-[10px] uppercase tracking-wide text-slate-400 truncate">Amount totalizer</dt>
+            <dd className="mt-0.5 truncate text-xs font-semibold text-[#17352f]">
+              {item.latestTransaction ? formatTotalizer(item.latestTransaction.amountTotalizer) : "—"}
+            </dd>
+          </div>
+          <div className="min-w-0">
+            <dt className="text-[10px] uppercase tracking-wide text-slate-400 truncate">Volume totalizer</dt>
+            <dd className="mt-0.5 truncate text-xs font-semibold text-[#17352f]">
+              {item.latestTransaction ? formatTotalizer(item.latestTransaction.volumeTotalizer, " L") : "—"}
+            </dd>
+          </div>
+        </dl>
+        <p className="mt-2.5 truncate border-t border-[#edf3f0]/60 pt-2.5 text-[10px] text-slate-500 sm:text-xs" title={item.latestTransaction?.datetime}>
+          Latest record: {item.latestTransaction?.datetime ?? "—"}
+        </p>
+        <div className="mt-3 flex gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => setSheet({ nozzle: item as unknown as NozzleSummary, type: "rate" })}
+            className="flex-1 text-[10px] px-2 py-1"
+          >
+            <Plus className="mr-1 h-3 w-3" /> Set Rate
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => setSheet({ nozzle: item as unknown as NozzleSummary, type: "density" })}
+            className="flex-1 text-[10px] px-2 py-1"
+          >
+            <Edit3 className="mr-1 h-3 w-3" /> Set Density
+          </Button>
         </div>
       </div>
     </article>
@@ -253,6 +332,10 @@ export default async function DispenserDetailPage({
                   <div className="min-w-0">
                     <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Batch number</dt>
                     <dd className="mt-1 text-sm font-medium text-[#17352f]">{dispenser.batchNumber}</dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Configuration</dt>
+                    <dd className="mt-1 text-sm font-medium text-[#17352f]">{configuration}</dd>
                   </div>
                   <div className="min-w-0">
                     <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Customer type</dt>
@@ -363,6 +446,51 @@ export default async function DispenserDetailPage({
           </div>
         </section>
       </div>
+
+      {sheet && (
+        <Sheet
+          open={!!sheet}
+          onOpenChange={(open) => {
+            if (!open) setSheet(null);
+          }}
+        >
+          <SheetContent side="right" className="sm:max-w-md">
+            <SheetHeader>
+              <SheetTitle>
+                {sheet.type === "rate" ? "Set Rate" : "Set Density"}
+              </SheetTitle>
+              <SheetDescription>
+                Nozzle {sheet.nozzle.nozzleNumber} (DUA {sheet.nozzle.dua}) · {sheet.nozzle.product}
+              </SheetDescription>
+            </SheetHeader>
+            {sheet.type === "rate" ? (
+              <SetRateForm
+                initialDispenserSrNo={sheet.nozzle.dispenserSerial}
+                initialNozzleNumber={sheet.nozzle.nozzleNumber}
+                initialDua={sheet.nozzle.dua}
+                initialRoArea={dispenser.retailOutletId}
+                initialProduct={sheet.nozzle.product}
+                lockDetails
+              />
+            ) : (
+              <SetDensityForm
+                initialDispenserSrNo={sheet.nozzle.dispenserSerial}
+                initialNozzleNumber={sheet.nozzle.nozzleNumber}
+                initialDua={sheet.nozzle.dua}
+                initialRoArea={dispenser.retailOutletId}
+                initialProduct={sheet.nozzle.product}
+                lockDetails
+              />
+            )}
+            <SheetFooter>
+              <Button type="button" size="sm" onClick={() => setSheet(null)}>
+                Close
+              </Button>
+            </SheetFooter>
+          </SheetContent>
+        </Sheet>
+      )}
+
     </main>
   );
 }

@@ -17,6 +17,7 @@ export default async function TankListPage() {
     visual: (
       <TankLevelGraphic
         id={tank.id}
+        product={tank.product}
         fuelLevelLiters={tank.latestReading?.fuelLevelLiters ?? null}
         waterLevelLiters={tank.latestReading?.waterLevelLiters ?? null}
         ullageLiters={tank.latestReading?.ullageLiters ?? null}
@@ -25,20 +26,18 @@ export default async function TankListPage() {
       />
     ),
     metrics: [
-      { label: "Product", value: tank.product },
       { label: "Capacity", value: tank.capacity === null ? "—" : `${tank.capacity.toLocaleString()} L` },
       { label: "Fuel", value: tank.latestReading?.fuelLevelLiters == null ? "—" : `${tank.latestReading.fuelLevelLiters.toLocaleString()} L` },
       { label: "Water", value: tank.latestReading?.waterLevelLiters == null ? "—" : `${tank.latestReading.waterLevelLiters.toLocaleString()} L` },
       { label: "Temperature", value: tank.latestReading?.temperature == null ? "—" : `${tank.latestReading.temperature}°` },
-      { label: "Last reading", value: tank.latestReading?.datetime ?? "No telemetry" },
     ],
+    footer: `Lastest record: ${tank.latestReading?.datetime ?? "—"}`,
   }));
 
   return (
     <AssetList
       title="Tank overview"
-      description="Current tank inventory, probe status, and latest reported fuel, water, temperature, and ullage readings."
-      searchPlaceholder="Search tank ID, serial, probe status, or reading"
+      searchPlaceholder="Search tank id, serial, probe status, or reading"
       items={items}
       reportsHref="/tanks/reports"
       statusSummaryLabel="probes active"

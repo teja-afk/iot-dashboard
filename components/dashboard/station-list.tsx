@@ -8,22 +8,18 @@ interface StationListProps {
   title: string;
   stations: StationRecord[];
   total: number;
-  page: number;
-  totalPages: number;
   isPending: boolean;
-  onPageChange: (page: number) => void;
 }
+
+const NUMBER_LOCALE = "en-IN";
 
 const columns = "grid grid-cols-2 gap-3 sm:grid-cols-[1.2fr_1fr_1fr_.8fr] xl:grid-cols-[1.2fr_1fr_1fr_1.2fr_.8fr_.8fr] 2xl:grid-cols-[1.2fr_1fr_1fr_1.2fr_1fr_.7fr_.8fr_.8fr]";
 
-export function StationList({ title, stations, total, page, totalPages, isPending, onPageChange }: StationListProps) {
-  const firstItem = total === 0 ? 0 : (page - 1) * 25 + 1;
-  const lastItem = Math.min(page * 25, total);
-
+export function StationList({ title, stations, total, isPending }: StationListProps) {
   return (
     <Card className="border-[#dce9e5] h-full">
       <CardHeader className="border-b border-[#edf3f0]">
-        <CardTitle className="text-base text-[#17352f]">{title} <span className="text-normal font-normal text-slate-500">({total.toLocaleString()})</span></CardTitle>
+        <CardTitle className="text-base text-[#17352f]">{title} <span className="text-normal font-normal text-slate-500">({total.toLocaleString("en-IN")})</span></CardTitle>
       </CardHeader>
       <CardContent className="p-0">
         {stations.length === 0 ? (
@@ -41,8 +37,11 @@ export function StationList({ title, stations, total, page, totalPages, isPendin
               <span className="hidden 2xl:block">SAP customer</span>
             </div>
             <ul className="divide-y divide-[#edf3f0]" aria-busy={isPending}>
-              {stations.map((station) => (
-                <li key={station.id} className="px-3 py-1.5 transition-colors hover:bg-[#f5faf8] sm:px-4">
+              {stations.map((station, index) => (
+                <li
+                  key={`station-${station.id}-${index}`}
+                  className={`px-3 py-1.5 transition-colors hover:bg-[#f5faf8] sm:px-4 ${index % 2 === 1 ? "bg-[#f4fbf9]" : ""}`}
+                >
                   <form action={selectStationAndView}>
                     <input type="hidden" name="outletId" value={station.retailOutletId} />
                     <button
@@ -66,32 +65,6 @@ export function StationList({ title, stations, total, page, totalPages, isPendin
                 </li>
               ))}
             </ul>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#edf3f0] px-3 py-2 sm:px-4">
-              <p className="text-xs text-slate-500">
-                Showing <span className="font-medium text-[#31534b]">{firstItem.toLocaleString()}–{lastItem.toLocaleString()}</span> of <span className="font-medium text-[#31534b]">{total.toLocaleString()}</span>
-              </p>
-              <nav aria-label="Station list pagination" className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => onPageChange(page - 1)}
-                  disabled={page <= 1 || isPending}
-                  className="rounded-md border border-[#dce9e5] px-3 py-1.5 text-xs font-medium text-[#31534b] hover:bg-[#f5faf8] disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  Previous
-                </button>
-                <span className="min-w-20 text-center text-xs tabular-nums text-slate-500">
-                  Page {page.toLocaleString()} of {totalPages.toLocaleString()}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => onPageChange(page + 1)}
-                  disabled={page >= totalPages || isPending}
-                  className="rounded-md border border-[#dce9e5] px-3 py-1.5 text-xs font-medium text-[#31534b] hover:bg-[#f5faf8] disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  Next
-                </button>
-              </nav>
-            </div>
           </div>
         )}
       </CardContent>

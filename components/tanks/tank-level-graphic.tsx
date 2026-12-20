@@ -1,5 +1,8 @@
+import { getFuelColor } from "@/lib/fuel-colors";
+
 type TankLevelGraphicProps = {
   id: string;
+  product?: string | null;
   fuelLevelLiters: number | null;
   waterLevelLiters: number | null;
   ullageLiters: number | null;
@@ -25,6 +28,7 @@ function formatPercent(value: number | null): string {
 
 export function TankLevelGraphic({
   id,
+  product,
   fuelLevelLiters,
   waterLevelLiters,
   ullageLiters,
@@ -51,11 +55,22 @@ export function TankLevelGraphic({
     : ullage;
   const compact = size === "compact";
 
-  const layers: TankLayer[] = [
-    { key: "fuel", label: "Fuel", color: "bg-[#d6ad58]" },
-    { key: "water", label: "Water", color: "bg-[#68a9d1]" },
-    { key: "ullage", label: "Ullage", color: "bg-slate-200" },
-  ];
+  const fuelColor = getFuelColor(product);
+
+  // Solid fuel fill colors (saturated, opaque) for the tank graphic.
+  const solidFuelFill: Record<string, string> = {
+    Petrol: "bg-amber-500",
+    Diesel: "bg-red-500",
+    Premium: "bg-orange-500",
+    "Xtra Premium": "bg-violet-500",
+  };
+  const fuelFillColor = product ? solidFuelFill[product] ?? fuelColor.bg : fuelColor.bg;
+
+const layers: TankLayer[] = [
+  { key: "fuel", label: product ?? "Fuel", color: fuelFillColor },
+  { key: "water", label: "Water", color: "bg-[#68a9d1]" },
+  { key: "ullage", label: "Ullage", color: "bg-slate-200" },
+];
   const layerPercent: Record<TankLayer["key"], number | null> = {
     fuel: fuelPercent,
     water: waterPercent,
@@ -75,7 +90,7 @@ export function TankLevelGraphic({
         <div className="absolute inset-0 overflow-hidden rounded-full bg-slate-200">
           {liquidPercent !== null && liquidPercent > 0 && (
             <div
-              className="absolute inset-x-0 bottom-0 bg-[#d6ad58]"
+              className={`absolute inset-x-0 bottom-0 ${fuelFillColor}`}
               style={{ height: `${liquidPercent}%` }}
             />
           )}

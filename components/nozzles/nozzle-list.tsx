@@ -14,7 +14,7 @@ export default async function NozzleListPage() {
     return {
       id: nozzle.id,
       name: `Nozzle ${nozzle.nozzleNumber}`,
-      subtitle: `Observed on dispenser ${nozzle.dispenserSerial}`,
+      subtitle: `DUA ${nozzle.dua} · dispenser ${nozzle.dispenserSerial}`,
       href: `/nozzles/${encodeURIComponent(nozzle.id)}`,
       status: "Observed",
       statusTone: "good",
@@ -37,8 +37,8 @@ export default async function NozzleListPage() {
   return (
     <AssetList
       title="Nozzle overview"
-      description="Nozzles are derived from unique dispenser and nozzle pairs seen in dispenser telemetry."
-      searchPlaceholder="Search dispenser serial or nozzle number"
+      // description="Nozzles are distinguished by dispenser serial, dua (dispenser unit address), and nza (nozzle number) seen in dispenser telemetry."
+      searchPlaceholder="Search dispenser serial, dua, or nozzle number"
       items={items}
       reportsHref="/nozzles/reports"
       statusSummaryLabel="observed"

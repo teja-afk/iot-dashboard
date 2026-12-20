@@ -66,7 +66,7 @@ export async function authenticateUser(
     path: "/",
   });
 
-  const redirectTarget = String(formData.get("redirect") ?? "/");
+  const redirectTarget = String(formData.get("redirect") ?? "/dashboard");
   redirect(redirectTarget);
 }
 

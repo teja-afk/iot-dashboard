@@ -14,17 +14,13 @@ export default async function DashboardPage() {
 
   return (
     <PageShell>
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight text-[#17352f] sm:text-2xl">Dashboard</h1>
-        <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">Station network overview and status.</p>
-      </div>
 
       <DashboardClient
         totalCount={totalCount}
         onlineCount={onlineCount}
         offlineCount={offlineCount}
         initialStationPage={initialStationPage}
-      />
+        />
     </PageShell>
   );
 }

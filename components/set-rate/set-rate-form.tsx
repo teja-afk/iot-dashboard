@@ -14,6 +14,8 @@ type Product = typeof PRODUCTS[number]
 
 interface FormData {
   dispenser_sr_no: string
+  nozzle_number: string
+  dua: string
   product: Product | ""
   rate: string
   ro_area: string
@@ -21,6 +23,8 @@ interface FormData {
 
 interface FormErrors {
   dispenser_sr_no?: string
+  nozzle_number?: string
+  dua?: string
   product?: string
   rate?: string
   ro_area?: string
@@ -31,6 +35,7 @@ interface SubmitResponse {
   message: string
   data?: {
     dispenser_sr_no: string
+    nozzle_id: string
     product: string
     rate: number
     ro_area: string
@@ -44,12 +49,38 @@ interface SubmitResponse {
   }
 }
 
-export function SetRateForm() {
+export function SetRateForm({
+  initialDispenserSrNo = "",
+  initialNozzleNumber = "",
+  initialDua = "",
+  initialRoArea = "",
+  initialProduct,
+  lockDetails = false,
+}: {
+  /** Prefilled dispenser serial (e.g. when opened from a dispenser page). */
+  initialDispenserSrNo?: string
+  /** Prefilled nozzle number (nza). When set, the form targets a specific nozzle. */
+  initialNozzleNumber?: string
+  /** Prefilled dispenser unit address (dua). */
+  initialDua?: string
+  /** Prefilled RO area / retail outlet id. */
+  initialRoArea?: string
+  /** Prefilled product, used only when it matches a known product. */
+  initialProduct?: string
+  /** When true, dispenser serial, nozzle number, dua, product, and RO area are read-only. */
+  lockDetails?: boolean
+} = {}) {
+  const defaultProduct: Product | "" =
+    initialProduct && (PRODUCTS as readonly string[]).includes(initialProduct)
+      ? (initialProduct as Product)
+      : ""
   const [formData, setFormData] = useState<FormData>({
-    dispenser_sr_no: "",
-    product: "",
+    dispenser_sr_no: initialDispenserSrNo,
+    nozzle_number: initialNozzleNumber,
+    dua: initialDua,
+    product: defaultProduct,
     rate: "",
-    ro_area: "",
+    ro_area: initialRoArea,
   })
   const [errors, setErrors] = useState<FormErrors>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -64,6 +95,12 @@ export function SetRateForm() {
       case "dispenser_sr_no":
         if (!value.trim()) return "Dispenser serial number is required"
         if (!/^[A-Za-z0-9]+$/.test(value.trim())) return "Dispenser serial number must be alphanumeric"
+        break
+      case "nozzle_number":
+        if (!value.trim()) return "Nozzle number is required"
+        break
+      case "dua":
+        if (!value.trim()) return "Dispenser unit address (dua) is required"
         break
       case "product":
         if (!value) return "Product is required"
@@ -82,15 +119,20 @@ export function SetRateForm() {
     return undefined
   }
 
+  const isLocked = lockDetails && !!formData.nozzle_number && !!formData.dua
+  const lockedFields = isLocked
+    ? new Set(["dispenser_sr_no", "nozzle_number", "dua", "product", "ro_area"])
+    : new Set<string>()
+
   const handleChange = (name: keyof FormData, value: string) => {
     setFormData((prev) => ({ ...prev, [name]: value }))
-    const error = validateField(name, value)
+    const error = lockedFields.has(name) ? undefined : validateField(name, value)
     setErrors((prev) => ({ ...prev, [name]: error }))
     if (submitStatus) setSubmitStatus(null)
   }
 
   const handleBlur = (name: keyof FormData) => {
-    const error = validateField(name, formData[name])
+    const error = lockedFields.has(name) ? undefined : validateField(name, formData[name])
     setErrors((prev) => ({ ...prev, [name]: error }))
   }
 
@@ -98,6 +140,7 @@ export function SetRateForm() {
     const newErrors: FormErrors = {}
     let isValid = true
     for (const key of Object.keys(formData) as (keyof FormData)[]) {
+      if (lockedFields.has(key)) continue
       const error = validateField(key, formData[key])
       if (error) {
         newErrors[key] = error
@@ -110,11 +153,13 @@ export function SetRateForm() {
 
   const prepareJson = () => {
     const jsonData = {
-      dispenser_sr_no: formData.dispenser_sr_no.trim(),
-      product: formData.product,
-      rate: parseFloat(formData.rate),
-      ro_area: formData.ro_area.trim(),
-      created_at: new Date().toISOString(),
+      DispenserSrNo: formData.dispenser_sr_no.trim(),
+      Nza: formData.nozzle_number.trim(),
+      Dua: formData.dua.trim(),
+      Product: formData.product,
+      Rate: parseFloat(formData.rate),
+      RoArea: formData.ro_area.trim(),
+      CreatedAt: new Date().toISOString(),
     }
     return JSON.stringify(jsonData, null, 2)
   }
@@ -131,10 +176,12 @@ export function SetRateForm() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          dispenser_sr_no: formData.dispenser_sr_no.trim(),
-          product: formData.product,
-          rate: parseFloat(formData.rate),
-          ro_area: formData.ro_area.trim(),
+          DispenserSrNo: formData.dispenser_sr_no.trim(),
+          Nza: formData.nozzle_number.trim(),
+          Dua: formData.dua.trim(),
+          Product: formData.product,
+          Rate: parseFloat(formData.rate),
+          RoArea: formData.ro_area.trim(),
         }),
       })
 
@@ -157,7 +204,14 @@ export function SetRateForm() {
           type: "success",
           message,
         })
-        setFormData({ dispenser_sr_no: "", product: "", rate: "", ro_area: "" })
+        setFormData((prev) => ({
+          dispenser_sr_no: lockDetails ? prev.dispenser_sr_no : "",
+          nozzle_number: lockDetails ? prev.nozzle_number : "",
+          dua: lockDetails ? prev.dua : "",
+          product: "",
+          rate: "",
+          ro_area: lockDetails ? prev.ro_area : "",
+        }))
       } else {
         setSubmitStatus({
           type: "error",
@@ -190,7 +244,9 @@ export function SetRateForm() {
         <CardHeader>
           <CardTitle>Set Rate</CardTitle>
           <CardDescription>
-            Enter dispenser rate details for the selected station
+            {isLocked
+              ? `Rate for nozzle ${formData.nozzle_number} (DUA ${formData.dua}) on dispenser ${formData.dispenser_sr_no}`
+              : "Enter dispenser rate details for the selected station"}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -207,7 +263,7 @@ export function SetRateForm() {
                   className={errors.dispenser_sr_no ? "border-red-500 focus-visible:ring-red-500" : ""}
                   aria-invalid={!!errors.dispenser_sr_no}
                   aria-describedby={errors.dispenser_sr_no ? "dispenser_sr_no-error" : undefined}
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || isLocked}
                 />
                 {errors.dispenser_sr_no && (
                   <p id="dispenser_sr_no-error" className="text-sm text-red-500" role="alert">
@@ -217,11 +273,51 @@ export function SetRateForm() {
               </div>
 
               <div className="space-y-2">
+                <Label htmlFor="nozzle_number">Nozzle Number (nza) <span className="text-red-500">*</span></Label>
+                <Input
+                  id="nozzle_number"
+                  placeholder="e.g. 1"
+                  value={formData.nozzle_number}
+                  onChange={(e) => handleChange("nozzle_number", e.target.value)}
+                  onBlur={() => handleBlur("nozzle_number")}
+                  className={errors.nozzle_number ? "border-red-500 focus-visible:ring-red-500" : ""}
+                  aria-invalid={!!errors.nozzle_number}
+                  aria-describedby={errors.nozzle_number ? "nozzle_number-error" : undefined}
+                  disabled={isSubmitting || isLocked}
+                />
+                {errors.nozzle_number && (
+                  <p id="nozzle_number-error" className="text-sm text-red-500" role="alert">
+                    {errors.nozzle_number}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="dua">Dispenser Unit Address (dua) <span className="text-red-500">*</span></Label>
+                <Input
+                  id="dua"
+                  placeholder="e.g. 41"
+                  value={formData.dua}
+                  onChange={(e) => handleChange("dua", e.target.value)}
+                  onBlur={() => handleBlur("dua")}
+                  className={errors.dua ? "border-red-500 focus-visible:ring-red-500" : ""}
+                  aria-invalid={!!errors.dua}
+                  aria-describedby={errors.dua ? "dua-error" : undefined}
+                  disabled={isSubmitting || isLocked}
+                />
+                {errors.dua && (
+                  <p id="dua-error" className="text-sm text-red-500" role="alert">
+                    {errors.dua}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-2">
                 <Label htmlFor="product">Product <span className="text-red-500">*</span></Label>
                 <Select
                   value={formData.product}
                   onValueChange={(value: string | null) => handleChange("product", value ?? "")}
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || isLocked}
                 >
                   <SelectTrigger
                     className={errors.product ? "border-red-500 focus-visible:ring-red-500" : ""}
@@ -279,7 +375,7 @@ export function SetRateForm() {
                   className={errors.ro_area ? "border-red-500 focus-visible:ring-red-500" : ""}
                   aria-invalid={!!errors.ro_area}
                   aria-describedby={errors.ro_area ? "ro_area-error" : undefined}
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || isLocked}
                 />
                 {errors.ro_area && (
                   <p id="ro_area-error" className="text-sm text-red-500" role="alert">

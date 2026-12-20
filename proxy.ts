@@ -19,7 +19,7 @@ export function proxy(request: NextRequest) {
       loginUrl.searchParams.set("redirect", pathname);
       return NextResponse.redirect(loginUrl);
     }
-    return NextResponse.next();
+    return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
   if (isProtected) {
@@ -35,7 +35,7 @@ export function proxy(request: NextRequest) {
   if (pathname === LOGIN_PATH) {
     const session = request.cookies.get("iot_session")?.value;
     if (session) {
-      const redirectUrl = request.nextUrl.searchParams.get("redirect") || "/";
+      const redirectUrl = request.nextUrl.searchParams.get("redirect") || "/dashboard";
       return NextResponse.redirect(new URL(redirectUrl, request.url));
     }
     return NextResponse.next();

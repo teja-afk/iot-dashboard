@@ -12,7 +12,7 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { GalleryVerticalEndIcon, LayoutDashboardIcon, DatabaseIcon, FuelIcon, CableIcon, ListChecksIcon, BarChart3Icon, DollarSignIcon, PanelLeftIcon } from "lucide-react";
+import { GalleryVerticalEndIcon, LayoutDashboardIcon, DatabaseIcon, FuelIcon, CableIcon, ListChecksIcon, BarChart3Icon, PanelLeftIcon } from "lucide-react";
 
 const navMain = [
   {
@@ -45,11 +45,6 @@ const navMain = [
     title: "Error code list",
     url: "/error-codes",
     icon: <ListChecksIcon />,
-  },
-  {
-    title: "Set Rate",
-    url: "/set-rate",
-    icon: <DollarSignIcon />,
   },
 ];
 

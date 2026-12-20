@@ -56,6 +56,8 @@ export type DispenserTransaction = {
   datetime: string;
   dispenserSerial: string;
   nozzleNumber: string;
+  /** Dispenser unit address (dua) paired with the nozzle address (nza). */
+  dua: string;
   amount: number | null;
   volume: number | null;
   unitPrice: number | null;
@@ -70,6 +72,8 @@ export type NozzleSummary = {
   id: NozzleId;
   dispenserSerial: string;
   nozzleNumber: string;
+  /** Dispenser unit address (dua); together with nza it identifies a nozzle. */
+  dua: string;
   transactionCount: number;
   totalAmount: number;
   totalVolume: number;
@@ -107,6 +111,7 @@ export type NozzleCpuSpec = {
 export type DispenserAsset = {
   id: DispenserId;
   serialNumber: string;
+  configuration?: string;
   retailOutletId: OutletId;
   batchNumber: string;
   customerType: string;
@@ -202,6 +207,7 @@ export type NozzleMetric = {
   id: string;
   dispenserSerial: string;
   nozzleNumber: string;
+  dua: string;
   transactions: number;
   volume: number;
   amount: number;
@@ -252,6 +258,7 @@ export type StationAnalytics = {
   recentTransactions: Array<{
     dispenserSerial: string;
     nozzleNumber: string;
+    dua: string;
     amount: number | null;
     volume: number | null;
     datetime: string;

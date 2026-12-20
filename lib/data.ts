@@ -74,6 +74,7 @@ interface DispenserDocument extends Document {
   dispenser_serial_no?: string | number;
   batch_no?: string | number;
   cust_type?: string | number;
+  configuration?: string | number;
   logged_user_id?: string | number;
   ef?: string | Date;
   et?: string | Date;
@@ -90,6 +91,8 @@ interface DispenserTelemetryDocument extends Document {
   serial_no?: string | number;
   du_sr_no?: string | number;
   nza?: string | number;
+  dua?: string | number;
+  du_addr?: string | number;
   amount?: number;
   volume?: number;
   unit_price?: number;
@@ -249,14 +252,16 @@ function mapTankReading(document: TankTelemetryDocument): TankTelemetry {
 function mapTransaction(document: DispenserTelemetryDocument): DispenserTransaction {
   const serial = text(document.serial_no || document.du_sr_no, "Unknown dispenser");
   const nozzle = text(document.nza, "Unknown nozzle");
+  const dua = text(document.dua ?? document.du_addr, "—");
   const datetime = dateText(document.datetime ?? document.dts);
   const receipt = text(document.receipt_no, text(document.local_id, "record"));
   return {
-    id: `${serial}:${nozzle}:${datetime}:${receipt}`,
+    id: `${serial}:${dua}:${nozzle}:${datetime}:${receipt}`,
     retailOutletId: outletId(text(document.retail_outlet, DEFAULT_OUTLET_ID)),
     datetime,
     dispenserSerial: serial,
     nozzleNumber: nozzle,
+    dua,
     amount: numberOrNull(document.amount),
     volume: numberOrNull(document.volume),
     unitPrice: numberOrNull(document.unit_price),
@@ -342,7 +347,22 @@ function mapStation(document: StationDocument): StationRecord {
   };
 }
 
-function summarizeNozzles(transactions: DispenserTransaction[]): NozzleSummary[] {
+function resolveDua(
+  transaction: DispenserTransaction,
+  duaMap?: Map<string, string>,
+): string {
+  if (transaction.dua && transaction.dua !== "—") return transaction.dua;
+  return (
+    duaMap?.get(`${transaction.dispenserSerial}:${transaction.nozzleNumber}`) ??
+    transaction.dua ??
+    "—"
+  );
+}
+
+function summarizeNozzles(
+  transactions: DispenserTransaction[],
+  duaMap?: Map<string, string>,
+): NozzleSummary[] {
   const summaries = new Map<string, NozzleSummary>();
   for (const transaction of transactions) {
     if (
@@ -350,13 +370,16 @@ function summarizeNozzles(transactions: DispenserTransaction[]): NozzleSummary[]
       transaction.nozzleNumber === "Unknown nozzle"
     )
       continue;
-    const id = `${transaction.dispenserSerial}:${transaction.nozzleNumber}`;
+    // A nozzle is uniquely identified by dispenser serial + dua + nza.
+    const dua = resolveDua(transaction, duaMap);
+    const id = `${transaction.dispenserSerial}:${dua}:${transaction.nozzleNumber}`;
     let summary = summaries.get(id);
     if (!summary) {
       summary = {
         id: nozzleId(id),
         dispenserSerial: transaction.dispenserSerial,
         nozzleNumber: transaction.nozzleNumber,
+        dua,
         transactionCount: 0,
         totalAmount: 0,
         totalVolume: 0,
@@ -376,8 +399,78 @@ function summarizeNozzles(transactions: DispenserTransaction[]): NozzleSummary[]
   }
   return [...summaries.values()].sort((left, right) =>
     left.dispenserSerial.localeCompare(right.dispenserSerial, undefined, { numeric: true }) ||
+    left.dua.localeCompare(right.dua, undefined, { numeric: true }) ||
     left.nozzleNumber.localeCompare(right.nozzleNumber, undefined, { numeric: true }),
   );
+}
+
+/**
+ * Maps `serial:nza` to the dua seen in CPU-spec / error-log records, used to
+ * enrich nozzle summaries when dispenser telemetry does not carry dua.
+ */
+async function loadDuaMap(
+  input?: OutletId | string,
+): Promise<Map<string, string>> {
+  const map = new Map<string, string>();
+  try {
+    const [specs, logs] = await Promise.all([
+      loadCpuSpecs(undefined, undefined, input),
+      loadErrorLogs(undefined, undefined, input),
+    ]);
+    for (const item of [...specs, ...logs]) {
+      if (item.dua && item.dua !== "Unknown dua") {
+        const key = `${item.serialNo}:${item.nza}`;
+        if (!map.has(key)) map.set(key, item.dua);
+      }
+    }
+  } catch {
+    // dua enrichment is best-effort; telemetry values still apply.
+  }
+  return map;
+}
+
+/**
+ * Maps `mpd:nza` to the product of the tank feeding that nozzle, resolved
+ * from the tanks collection via the mpd_mapping collection. Nozzle colors
+ * come from this mapping rather than from dispenser telemetry transactions.
+ */
+async function loadTankProductByNozzle(
+  input?: OutletId | string,
+): Promise<Map<string, string>> {
+  const map = new Map<string, string>();
+  try {
+    const [mappings, tanks] = await Promise.all([
+      loadMpdMapping(),
+      listTanks(input),
+    ]);
+    const productByTank = new Map<string, string>();
+    for (const tank of tanks) {
+      if (tank.product) {
+        productByTank.set(tank.id, tank.product);
+        productByTank.set(tank.serialNumber, tank.product);
+      }
+    }
+    for (const mapping of mappings) {
+      const product = productByTank.get(mapping.tank);
+      if (product) map.set(`${mapping.mpd}:${mapping.nozzle}`, product);
+    }
+  } catch {
+    // Tank-derived nozzle products are best-effort enrichment.
+  }
+  return map;
+}
+
+function applyTankProducts(
+  nozzles: NozzleSummary[],
+  productMap: Map<string, string>,
+): NozzleSummary[] {
+  if (productMap.size === 0) return nozzles;
+  return nozzles.map((nozzle) => {
+    const product = productMap.get(
+      `${nozzle.dispenserSerial}:${nozzle.nozzleNumber}`,
+    );
+    return product ? { ...nozzle, product } : nozzle;
+  });
 }
 
 async function loadTankTelemetry(
@@ -858,14 +951,19 @@ export async function listDispensers(
   input?: OutletId | string,
 ): Promise<DispenserAsset[]> {
   const database = await getMongoDatabase();
-  const [documents, transactions] = await Promise.all([
+  const [documents, transactions, duaMap, tankProducts] = await Promise.all([
     database
       .collection<DispenserDocument>("dispensers")
       .find(await outletFilter("retail_outlet_id", input))
       .toArray(),
     loadDispenserTelemetry(undefined, input),
+    loadDuaMap(input),
+    loadTankProductByNozzle(input),
   ]);
-  const nozzleSummaries = summarizeNozzles(transactions);
+  const nozzleSummaries = applyTankProducts(
+    summarizeNozzles(transactions, duaMap),
+    tankProducts,
+  );
 
   return documents.map((document) => {
     const serialNumber = text(document.dispenser_serial_no, text(document.id));
@@ -876,6 +974,7 @@ export async function listDispensers(
     return {
       id: dispenserId(text(document.id, serialNumber)),
       serialNumber,
+      configuration: text(document.configuration),
 retailOutletId: outletId(text(document.retail_outlet_id, DEFAULT_OUTLET_ID)),
       batchNumber: text(document.batch_no),
       customerType: text(document.cust_type),
@@ -908,16 +1007,21 @@ export async function getDispenserBySerial(
 }
 
 export async function listNozzles(input?: OutletId | string): Promise<NozzleSummary[]> {
-  const [dispensers, transactions] = await Promise.all([
+  const [dispensers, transactions, duaMap, tankProducts] = await Promise.all([
     listDispensers(input),
     loadDispenserTelemetry(undefined, input),
+    loadDuaMap(input),
+    loadTankProductByNozzle(input),
   ]);
   if (dispensers.length === 0) {
-    return summarizeNozzles(transactions);
+    return applyTankProducts(summarizeNozzles(transactions, duaMap), tankProducts);
   }
   const outletSerials = new Set(dispensers.map((d) => d.serialNumber));
   const filtered = transactions.filter((t) => outletSerials.has(t.dispenserSerial));
-  return summarizeNozzles(filtered.length > 0 ? filtered : transactions);
+  return applyTankProducts(
+    summarizeNozzles(filtered.length > 0 ? filtered : transactions, duaMap),
+    tankProducts,
+  );
 }
 
 export async function getNozzleById(
@@ -925,15 +1029,32 @@ export async function getNozzleById(
   input?: OutletId | string,
 ): Promise<NozzleSummary | undefined> {
   const id = decodeURIComponent(rawId);
-  const lastSeparator = id.lastIndexOf(":");
-  if (lastSeparator < 1) return undefined;
-  const serialNumber = id.slice(0, lastSeparator);
-  const nozzleNumber = id.slice(lastSeparator + 1);
-  return (await listNozzles(input)).find((nozzle) =>
-    nozzle.id === rawId ||
-    nozzle.id === id ||
-    (nozzle.dispenserSerial === serialNumber && nozzle.nozzleNumber === nozzleNumber),
-  );
+  const nozzles = await listNozzles(input);
+  const exact = nozzles.find((nozzle) => nozzle.id === rawId || nozzle.id === id);
+  if (exact) return exact;
+
+  const parts = id.split(":");
+  if (parts.length >= 3) {
+    // Current format: serial:dua:nza
+    const nozzleNumber = parts[parts.length - 1];
+    const dua = parts[parts.length - 2];
+    const serialNumber = parts.slice(0, parts.length - 2).join(":");
+    return nozzles.find(
+      (nozzle) =>
+        nozzle.dispenserSerial === serialNumber &&
+        nozzle.dua === dua &&
+        nozzle.nozzleNumber === nozzleNumber,
+    );
+  }
+  if (parts.length === 2) {
+    // Legacy format: serial:nza (dua unknown, match on serial + nza)
+    const [serialNumber, nozzleNumber] = parts;
+    return nozzles.find(
+      (nozzle) =>
+        nozzle.dispenserSerial === serialNumber && nozzle.nozzleNumber === nozzleNumber,
+    );
+  }
+  return undefined;
 }
 
 export async function listNozzlesByDispenserId(
@@ -1066,7 +1187,8 @@ export async function getStationOverview(
   const observedNozzles = new Set(
     dispenserTelemetry.flatMap((record) => {
       const serial = record.serial_no ?? record.du_sr_no;
-      return serial != null && record.nza != null ? [`${serial}:${record.nza}`] : [];
+      const dua = record.dua ?? record.du_addr ?? "—";
+      return serial != null && record.nza != null ? [`${serial}:${dua}:${record.nza}`] : [];
     }),
   );
   const alerts: StationAlert[] = [];
@@ -1276,7 +1398,7 @@ export async function getStationAnalytics(
   const dailyMap = new Map<string, { date: string; timestamp: Date; transactions: number; volume: number; amount: number }>();
   const hourlyMap = new Map<string, { hour: string; timestamp: Date; transactions: number; volume: number; amount: number }>();
   const dispenserMap = new Map<string, { dispenserSerial: string; transactions: number; volume: number; amount: number }>();
-  const nozzleMap = new Map<string, { id: string; dispenserSerial: string; nozzleNumber: string; transactions: number; volume: number; amount: number }>();
+  const nozzleMap = new Map<string, { id: string; dispenserSerial: string; nozzleNumber: string; dua: string; transactions: number; volume: number; amount: number }>();
   let totalTransactions = 0;
   let totalVolume = 0;
   let totalAmount = 0;
@@ -1311,8 +1433,9 @@ export async function getStationAnalytics(
     dispenser.amount += amount;
     dispenserMap.set(serial, dispenser);
 
-    const nozzleKey = `${serial}:${text(record.nza, "Unknown nozzle")}`;
-    const nozzle = nozzleMap.get(nozzleKey) || { id: nozzleKey, dispenserSerial: serial, nozzleNumber: text(record.nza, "Unknown nozzle"), transactions: 0, volume: 0, amount: 0 };
+    const dua = text(record.dua ?? record.du_addr, "—");
+    const nozzleKey = `${serial}:${dua}:${text(record.nza, "Unknown nozzle")}`;
+    const nozzle = nozzleMap.get(nozzleKey) || { id: nozzleKey, dispenserSerial: serial, nozzleNumber: text(record.nza, "Unknown nozzle"), dua, transactions: 0, volume: 0, amount: 0 };
     nozzle.transactions += 1;
     nozzle.volume += volume;
     nozzle.amount += amount;
@@ -1348,6 +1471,7 @@ export async function getStationAnalytics(
     .map(({ record }) => ({
       dispenserSerial: text(record.serial_no ?? record.du_sr_no, "Unknown dispenser"),
       nozzleNumber: text(record.nza, "Unknown nozzle"),
+      dua: text(record.dua ?? record.du_addr, "—"),
       amount: numberOrNull(record.amount),
       volume: numberOrNull(record.volume),
       datetime: dateText(record.datetime ?? record.dts),
@@ -1467,7 +1591,8 @@ function observedNozzles(records: DispenserTelemetryDocument[]): number {
   const observed = new Set(
     records.flatMap((record) => {
       const serial = record.serial_no ?? record.du_sr_no;
-      return serial != null && record.nza != null ? [`${serial}:${record.nza}`] : [];
+      const dua = record.dua ?? record.du_addr ?? "—";
+      return serial != null && record.nza != null ? [`${serial}:${dua}:${record.nza}`] : [];
     }),
   );
   return observed.size;

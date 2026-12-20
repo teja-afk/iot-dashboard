@@ -13,7 +13,7 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar"
-import { GalleryVerticalEndIcon, LayoutDashboardIcon, DatabaseIcon, FuelIcon, CableIcon, Building2Icon, DollarSignIcon } from "lucide-react"
+import { GalleryVerticalEndIcon, LayoutDashboardIcon, DatabaseIcon, FuelIcon, CableIcon, Building2Icon } from "lucide-react"
 
 const data = {
   user: {
@@ -60,14 +60,6 @@ const data = {
       url: "/stations",
       icon: (
         <Building2Icon
-        />
-      ),
-    },
-    {
-      title: "Set Rate",
-      url: "/set-rate",
-      icon: (
-        <DollarSignIcon
         />
       ),
     },

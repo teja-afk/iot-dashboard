@@ -42,8 +42,9 @@ export async function searchStationOptions(
 export async function fetchDashboardStationPage(
   page: number,
   status: StationStatusFilter,
+  pageSize: number = 25,
 ) {
-  return listStationsPage(page, 25, status);
+  return listStationsPage(page, pageSize, status);
 }
 
 /**

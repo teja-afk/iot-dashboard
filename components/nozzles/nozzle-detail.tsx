@@ -26,7 +26,9 @@ export default async function NozzleDetailPage({
   ]);
 
   const filteredTransactions = transactions.filter(
-    (transaction) => transaction.nozzleNumber === nozzle.nozzleNumber,
+    (transaction) =>
+      transaction.nozzleNumber === nozzle.nozzleNumber &&
+      (nozzle.dua === "—" || transaction.dua === nozzle.dua),
   );
 
   const events = filteredTransactions.slice(0, 10).map((transaction) => ({
@@ -47,12 +49,12 @@ export default async function NozzleDetailPage({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-3xl font-semibold tracking-tight text-[#17352f]">Nozzle {nozzle.nozzleNumber}</h1>
+              <h1 className="text-3xl font-semibold tracking-tight text-[#17352f]">Nozzle {nozzle.nozzleNumber} · DUA {nozzle.dua}</h1>
               {nozzle.product ? <Badge className="bg-slate-100 text-slate-700">{nozzle.product}</Badge> : null}
             </div>
             <p className="mt-2 font-mono text-sm text-slate-400">{nozzle.id}</p>
             <p className="mt-2 text-sm text-slate-500">
-              This nozzle is inferred from the dispenser serial and nza values observed in telemetry.
+              This nozzle is identified by the dispenser serial together with its dua (dispenser unit address) and nza (nozzle number) observed in telemetry.
             </p>
           </div>
         </div>
@@ -144,6 +146,10 @@ export default async function NozzleDetailPage({
                   <div className="min-w-0">
                     <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Nozzle number (nza)</dt>
                     <dd className="mt-1 text-sm font-medium text-[#17352f]">{nozzle.nozzleNumber}</dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Dispenser unit address (dua)</dt>
+                    <dd className="mt-1 text-sm font-medium text-[#17352f]">{nozzle.dua}</dd>
                   </div>
                   <div className="min-w-0">
                     <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Retail outlet</dt>

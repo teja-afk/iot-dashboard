@@ -14,7 +14,7 @@ export function NozzleCard({ nozzle }: { nozzle: NozzleSummary }) {
       <Card className="gap-4 border-[#dce9e5] transition-shadow group-hover:shadow-md">
         <CardHeader className="grid-cols-[minmax(0,1fr)_auto] items-start">
           <div className="min-w-0">
-            <CardTitle className="truncate text-base text-[#17352f]">Nozzle {nozzle.nozzleNumber}</CardTitle>
+            <CardTitle className="truncate text-base text-[#17352f]">Nozzle {nozzle.nozzleNumber} · DUA {nozzle.dua}</CardTitle>
             <p className="mt-1 truncate font-mono text-xs text-slate-400">{nozzle.id}</p>
           </div>
           {nozzle.product ? (
