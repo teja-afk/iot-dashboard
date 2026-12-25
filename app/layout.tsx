@@ -30,7 +30,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         "font-sans",
       )}
     >
-      <body className="flex h-dvh min-h-0 flex-col overflow-hidden">{children}</body>
+      <body className="flex h-dvh min-h-0 flex-col overflow-hidden bg-[#f6f8f7]">{children}</body>
     </html>
   );
 }

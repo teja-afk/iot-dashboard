@@ -664,7 +664,7 @@ async function loadErrorLogs(
   }
 
   const filter: Filter<ReadErrorLogDocument> =
-    conditions.length === 1 ? conditions[0] : { $and: conditions };
+    conditions.length === 1 ? conditions[0] : { $or: conditions };
 
   let documents = await database
     .collection<ReadErrorLogDocument>("ReadErrorLog")
@@ -725,7 +725,7 @@ async function loadCpuSpecs(
   }
 
   const filter: Filter<ReadCpuSpecDocument> =
-    conditions.length === 1 ? conditions[0] : { $and: conditions };
+    conditions.length === 1 ? conditions[0] : { $or: conditions };
 
   let documents = await database
     .collection<ReadCpuSpecDocument>("ReadCPUSpecificationWithNewSrNo")

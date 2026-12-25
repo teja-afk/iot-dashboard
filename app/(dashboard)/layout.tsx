@@ -40,7 +40,7 @@ export default async function DashboardLayout({
         nozzleCount={nozzleCount}
         user={user}
       />
-      <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto pl-[3rem] md:pl-0">
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto bg-[#f6f8f7] pl-[3rem] md:pl-0">
         <DashboardHeader
           currentStation={
             currentStation

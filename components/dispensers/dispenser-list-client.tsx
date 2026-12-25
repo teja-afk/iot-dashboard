@@ -9,9 +9,14 @@ import type { DispenserAsset } from "@/types";
 
 const ONLINE_WINDOW_MS = 15 * 60 * 1000;
 
-function isWithinOnlineWindow(datetime: string | undefined, now: number): boolean {
+function isWithinOnlineWindow(
+  datetime: string | undefined,
+  now: number,
+): boolean {
   if (!datetime) return false;
-  const normalized = datetime.includes("T") ? datetime : datetime.replace(" ", "T");
+  const normalized = datetime.includes("T")
+    ? datetime
+    : datetime.replace(" ", "T");
   const timestamp = new Date(normalized).getTime();
   if (Number.isNaN(timestamp)) return false;
   return now - timestamp <= ONLINE_WINDOW_MS && timestamp <= now;
@@ -30,19 +35,28 @@ export default function DispenserListClient({
   initialSoftwareBySerial: Record<string, string>;
   outletId: string;
 }) {
-  const [dispensers, setDispensers] = useState<DispenserAsset[]>(initialDispensers);
-  const [softwareBySerial, setSoftwareBySerial] = useState<Record<string, string>>(initialSoftwareBySerial);
+  const [dispensers, setDispensers] =
+    useState<DispenserAsset[]>(initialDispensers);
+  const [softwareBySerial, setSoftwareBySerial] = useState<
+    Record<string, string>
+  >(initialSoftwareBySerial);
   const [pulsingChips, setPulsingChips] = useState<Set<string>>(new Set());
   const [pulsingCards, setPulsingCards] = useState<Set<string>>(new Set());
   const prevLatestRef = useRef<Record<string, string>>({});
-  const pulseTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
-  const cardPulseTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const pulseTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>(
+    {},
+  );
+  const cardPulseTimersRef = useRef<
+    Record<string, ReturnType<typeof setTimeout>>
+  >({});
 
   useEffect(() => {
     const initial: Record<string, string> = {};
     initialDispensers.forEach((d) => {
       d.nozzles.forEach((n) => {
-        if (n.latestTransaction?.datetime) initial[`${d.serialNumber}:${n.nozzleNumber}`] = n.latestTransaction.datetime;
+        if (n.latestTransaction?.datetime)
+          initial[`${d.serialNumber}:${n.nozzleNumber}`] =
+            n.latestTransaction.datetime;
       });
     });
     prevLatestRef.current = initial;
@@ -75,7 +89,8 @@ export default function DispenserListClient({
         // Pulse the dispenser card first to grab attention
         changedDispensers.forEach((serial) => {
           setPulsingCards((s) => new Set(s).add(serial));
-          if (cardPulseTimersRef.current[serial]) clearTimeout(cardPulseTimersRef.current[serial]);
+          if (cardPulseTimersRef.current[serial])
+            clearTimeout(cardPulseTimersRef.current[serial]);
           cardPulseTimersRef.current[serial] = setTimeout(() => {
             setPulsingCards((s) => {
               const next = new Set(s);
@@ -88,7 +103,8 @@ export default function DispenserListClient({
         setTimeout(() => {
           changedChips.forEach((key) => {
             setPulsingChips((s) => new Set(s).add(key));
-            if (pulseTimersRef.current[key]) clearTimeout(pulseTimersRef.current[key]);
+            if (pulseTimersRef.current[key])
+              clearTimeout(pulseTimersRef.current[key]);
             pulseTimersRef.current[key] = setTimeout(() => {
               setPulsingChips((s) => {
                 const next = new Set(s);
@@ -158,11 +174,18 @@ export default function DispenserListClient({
           </div>
         ),
         metrics: [
-          { label: "Total Transactions", value: dispenser.transactionCount.toLocaleString() },
-          { label: "Total Volume", value: `${dispenser.totalVolume.toLocaleString()} L` },
-          ...(softwareVersion ? [{ label: "Software", value: softwareVersion }] : []),
+          {
+            label: "Total Transactions",
+            value: dispenser.transactionCount.toLocaleString(),
+          },
+          {
+            label: "Total Volume",
+            value: `${dispenser.totalVolume.toLocaleString()} L`,
+          },
         ],
-        subtitle: `${dispenser.configuration ?? "—"}`,
+        subtitle: softwareVersion
+          ? `${dispenser.configuration ?? "—"} · Software: ${softwareVersion}`
+          : `${dispenser.configuration ?? "—"}`,
         footer: `Latest record: ${latestNozzleRecord ?? dispenser.latestTransaction?.datetime ?? "—"}`,
       };
     });

@@ -93,7 +93,8 @@ export default function DispenserDetailPage({
   useEffect(() => {
     const initial: Record<string, string> = {};
     nozzles.forEach((n) => {
-      if (n.latestTransaction?.datetime) initial[n.id] = n.latestTransaction.datetime;
+      if (n.latestTransaction?.datetime)
+        initial[n.id] = n.latestTransaction.datetime;
     });
     prevLatestRef.current = initial;
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -101,7 +102,10 @@ export default function DispenserDetailPage({
   useEffect(() => {
     const interval = setInterval(async () => {
       try {
-        const fresh = await refreshDispenserNozzles(dispenserId, outletId as string | undefined);
+        const fresh = await refreshDispenserNozzles(
+          dispenserId,
+          outletId as string | undefined,
+        );
         if (!fresh) return;
         for (const n of fresh) {
           const prev = prevLatestRef.current[n.id];
@@ -109,7 +113,10 @@ export default function DispenserDetailPage({
           if (curr && prev && curr !== prev) {
             setPulsingNozzleId(n.id);
             if (pulseTimerRef.current) clearTimeout(pulseTimerRef.current);
-            pulseTimerRef.current = setTimeout(() => setPulsingNozzleId(null), 2000);
+            pulseTimerRef.current = setTimeout(
+              () => setPulsingNozzleId(null),
+              2000,
+            );
           }
           if (curr) prevLatestRef.current[n.id] = curr;
         }
@@ -162,7 +169,9 @@ export default function DispenserDetailPage({
         {
           label: "Unit Price",
           value:
-            latest?.unitPrice == null ? "—" : formatNumber(latest.unitPrice, " Rs"),
+            latest?.unitPrice == null
+              ? "—"
+              : formatNumber(latest.unitPrice, " Rs"),
         },
       ],
       product: nozzle.product,
@@ -172,8 +181,8 @@ export default function DispenserDetailPage({
 
   const recentEvents = activity.slice(0, 8).map((transaction) => ({
     id: transaction.id,
-    title: `Nozzle ${transaction.nozzleNumber} (DUA ${transaction.dua}) telemetry`,
-    description: `Volume ${formatNumber(transaction.volume ?? 0, " L")} · amount ${formatNumber(transaction.amount ?? 0)} · receipt ${transaction.receiptNumber}`,
+    title: `NZA ${transaction.nozzleNumber} DUA ${transaction.dua}`,
+    description: `Volume ${formatNumber(transaction.volume ?? 0, " L")} · Amount ${formatNumber(transaction.amount ?? 0)} · Receipt ${transaction.receiptNumber}`,
     time: transaction.datetime,
     kind: "info" as const,
     product: transaction.product,
@@ -215,43 +224,43 @@ export default function DispenserDetailPage({
           </Badge>
         </div>
 
-        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <Card className="gap-2 border-[#dce9e5] py-4">
-            <CardContent className="space-y-2">
-              <p className="text-xs font-medium text-slate-500">
-                Telemetry records
+        <section className="grid grid-cols-2 gap-2 sm:gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <Card className="gap-1 border-[#dce9e5] py-2">
+            <CardContent className="space-y-1">
+              <p className="text-[10px] font-medium text-slate-500 sm:text-xs">
+                Transactions
               </p>
-              <p className="text-2xl font-semibold tracking-tight text-[#17352f]">
+              <p className="text-lg font-semibold tracking-tight text-[#17352f] sm:text-2xl">
                 {dispenser.transactionCount.toLocaleString(NUMBER_LOCALE)}
               </p>
             </CardContent>
           </Card>
-          <Card className="gap-2 border-[#dce9e5] py-4">
-            <CardContent className="space-y-2">
-              <p className="text-xs font-medium text-slate-500">
-                Observed volume
+          <Card className="gap-1 border-[#dce9e5] py-2">
+            <CardContent className="space-y-1">
+              <p className="text-[10px] font-medium text-slate-500 sm:text-xs">
+                Total volume
               </p>
-              <p className="text-2xl font-semibold tracking-tight text-[#17352f]">
+              <p className="text-lg font-semibold tracking-tight text-[#17352f] sm:text-2xl">
                 {formatNumber(dispenser.totalVolume, " L")}
               </p>
             </CardContent>
           </Card>
-          <Card className="gap-2 border-[#dce9e5] py-4">
-            <CardContent className="space-y-2">
-              <p className="text-xs font-medium text-slate-500">
-                Observed amount
+          <Card className="gap-1 border-[#dce9e5] py-2">
+            <CardContent className="space-y-1">
+              <p className="text-[10px] font-medium text-slate-500 sm:text-xs">
+                Total amount
               </p>
-              <p className="text-2xl font-semibold tracking-tight text-[#17352f]">
+              <p className="text-lg font-semibold tracking-tight text-[#17352f] sm:text-2xl">
                 {formatNumber(dispenser.totalAmount)}
               </p>
             </CardContent>
           </Card>
-          <Card className="gap-2 border-[#dce9e5] py-4">
-            <CardContent className="space-y-2">
-              <p className="text-xs font-medium text-slate-500">
+          <Card className="gap-1 border-[#dce9e5] py-2">
+            <CardContent className="space-y-1">
+              <p className="text-[10px] font-medium text-slate-500 sm:text-xs">
                 Observed nozzles
               </p>
-              <p className="text-2xl font-semibold tracking-tight text-[#17352f]">
+              <p className="text-lg font-semibold tracking-tight text-[#17352f] sm:text-2xl">
                 {String(nozzles.length)}
               </p>
             </CardContent>
@@ -266,12 +275,14 @@ export default function DispenserDetailPage({
                 {nozzleItems.map((item) => {
                   const itemFuel = getFuelColor(item.product);
                   return (
-    <article
-      key={item.id}
-      className={`flex flex-col justify-between rounded-xl border border-[#dce9e5] bg-white p-4 shadow-sm transition-all hover:border-[#16806c]/40 hover:shadow-md ${
-        pulsingNozzleId === item.id ? "ring-2 ring-emerald-400 animate-pulse" : ""
-      }`}
-    >
+                    <article
+                      key={item.id}
+                      className={`flex flex-col justify-between rounded-xl border border-[#dce9e5] bg-white p-4 shadow-sm transition-all hover:border-[#16806c]/40 hover:shadow-md ${
+                        pulsingNozzleId === item.id
+                          ? "ring-2 ring-emerald-400 animate-pulse"
+                          : ""
+                      }`}
+                    >
                       <div>
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
@@ -356,7 +367,7 @@ export default function DispenserDetailPage({
                             }
                             className="flex-1 text-[10px] px-2 py-1"
                           >
-                            <Plus className="mr-1 h-3 w-3" /> Set Rate
+                            <Edit3 className="mr-1 h-3 w-3" /> Set Rate
                           </Button>
                           <Button
                             type="button"
@@ -394,20 +405,17 @@ export default function DispenserDetailPage({
           </CardContent>
         </Card>
 
-        <section className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
-          <div className="space-y-6">
+        <section className="grid gap-4 lg:grid-cols-2">
+          <div className="space-y-4">
             {recentEvents.length > 0 ? (
               <Card className="gap-0 border-[#dce9e5] py-0">
-                <CardHeader className="border-b border-[#edf3f0] py-4">
+                <CardHeader className="border-b border-[#edf3f0] py-3">
                   <CardTitle className="text-base text-[#17352f]">
                     Recent activity
                   </CardTitle>
-                  <CardDescription>
-                    Recent readings, service events, and equipment alerts.
-                  </CardDescription>
                 </CardHeader>
-                <CardContent className="py-5">
-                  <ol className="space-y-5">
+                <CardContent className="py-3">
+                  <ol className="space-y-3">
                     {recentEvents.map((event) => {
                       const evFuel = getFuelColor(event.product);
                       return (
@@ -466,60 +474,12 @@ export default function DispenserDetailPage({
           </div>
 
           <div className="space-y-6">
-            {/* <Card className="gap-0 border-[#dce9e5] py-0">
-              <CardHeader className="border-b border-[#edf3f0] py-4">
-                <CardTitle className="text-base text-[#17352f]">Inventory record</CardTitle>
-              </CardHeader>
-              <CardContent className="py-5">
-                <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
-                  <div className="min-w-0">
-                    <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Dispenser ID</dt>
-                    <dd className="mt-1 text-sm font-medium text-[#17352f]">{dispenser.id}</dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Serial number</dt>
-                    <dd className="mt-1 text-sm font-medium text-[#17352f]">{dispenser.serialNumber}</dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Retail outlet</dt>
-                    <dd className="mt-1 text-sm font-medium text-[#17352f]">{dispenser.retailOutletId}</dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Batch number</dt>
-                    <dd className="mt-1 text-sm font-medium text-[#17352f]">{dispenser.batchNumber}</dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Configuration</dt>
-                    <dd className="mt-1 text-sm font-medium text-[#17352f]">{configuration}</dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Customer type</dt>
-                    <dd className="mt-1 text-sm font-medium text-[#17352f]">{dispenser.customerType}</dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Created</dt>
-                    <dd className="mt-1 text-sm font-medium text-[#17352f]">{dispenser.createdAt}</dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Updated</dt>
-                    <dd className="mt-1 text-sm font-medium text-[#17352f]">{dispenser.updatedAt}</dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Latest telemetry</dt>
-                    <dd className="mt-1 text-sm font-medium text-[#17352f]">{dispenser.latestTransaction?.datetime ?? "—"}</dd>
-                  </div>
-                </dl>
-              </CardContent>
-            </Card> */}
             <Card className="gap-0 border-[#dce9e5] py-0">
               <CardHeader className="border-b border-[#edf3f0] py-4">
                 <CardTitle className="flex items-center gap-2 text-base text-[#17352f]">
                   <Cpu aria-hidden="true" className="size-4" /> CPU
                   specification
                 </CardTitle>
-                <CardDescription>
-                  ReadCPUSpecificationWithNewSrNo records for this dispenser.
-                </CardDescription>
               </CardHeader>
               <CardContent className="py-5">
                 {cpuSpecs.length === 0 ? (
@@ -530,9 +490,6 @@ export default function DispenserDetailPage({
                   <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
                     {cpuSpecs.slice(0, 3).map((spec) => (
                       <div key={spec.id} className="min-w-0 sm:col-span-2">
-                        <p className="text-xs font-medium text-slate-500">
-                          {spec.datetime}
-                        </p>
                         <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
                           <div>
                             <dt className="text-[10px] uppercase tracking-wide text-slate-400">
@@ -579,9 +536,6 @@ export default function DispenserDetailPage({
                   <AlertTriangle aria-hidden="true" className="size-4" /> Error
                   logs
                 </CardTitle>
-                <CardDescription>
-                  ReadErrorLog records for this dispenser.
-                </CardDescription>
               </CardHeader>
               <CardContent className="py-5">
                 {errorLogs.length === 0 ? (
@@ -623,15 +577,8 @@ export default function DispenserDetailPage({
                 <CardTitle className="text-base text-[#17352f]">
                   Transaction reports
                 </CardTitle>
-                <CardDescription>
-                  Inspect telemetry events and reported transaction values.
-                </CardDescription>
               </CardHeader>
-              <CardContent className="py-5">
-                <p className="text-sm leading-6 text-slate-500">
-                  Transaction history is sourced from dispenser_telemetry for
-                  the configured retail outlet.
-                </p>
+              <CardContent className="py-2">
                 <Link
                   href="/dispensers/reports"
                   className="mt-4 inline-flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium text-[#17352f] hover:bg-[#f5faf8]"
