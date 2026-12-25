@@ -141,7 +141,7 @@ export function SetDensityForm({
           Nza: formData.nozzle_number.trim(),
           Dua: formData.dua.trim(),
           Product: formData.product,
-          Density: parseFloat(formData.density),
+          Density: formData.density.trim(),
           RoArea: formData.ro_area.trim(),
         }),
       })

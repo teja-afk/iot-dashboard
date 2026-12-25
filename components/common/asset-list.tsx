@@ -39,6 +39,8 @@ export function AssetList({
   reportsHref,
   statusSummaryLabel = "healthy",
   columns = 3,
+  singleColumnMobile = false,
+  pulsingIds,
 }: {
   title: string;
   // description: string;
@@ -47,6 +49,8 @@ export function AssetList({
   reportsHref: string;
   statusSummaryLabel?: string;
   columns?: 3 | 4;
+  singleColumnMobile?: boolean;
+  pulsingIds?: Set<string>;
 }) {
   const [query, setQuery] = useState("");
   const visibleItems = useMemo(() => {
@@ -102,7 +106,7 @@ export function AssetList({
       {visibleItems.length > 0 ? (
         <section
           aria-label={`${title} list`}
-          className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3 xl:grid-cols-4"
+          className={`grid gap-2 sm:gap-3 ${singleColumnMobile ? "grid-cols-1" : "grid-cols-2"} lg:grid-cols-3 xl:grid-cols-4`}
         >
           {visibleItems.map((item) => {
             const Icon = item.icon ? iconMap[item.icon] : undefined;
@@ -112,7 +116,7 @@ export function AssetList({
                 href={item.href}
                 className="group block h-full rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16806c]"
               >
-                <Card className="h-full gap-2 border-[#dce9e5] py-2 transition-shadow group-hover:shadow-md">
+                <Card className={`h-full gap-2 border-[#dce9e5] py-2 transition-shadow group-hover:shadow-md ${pulsingIds?.has(item.id) ? "ring-2 ring-emerald-400 animate-pulse" : ""}`}>
                   <CardHeader className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 px-3 py-2">
                     {Icon ? (
                       <span className="row-span-2 flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#e8f6f1] text-[#16806c]">

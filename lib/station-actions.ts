@@ -4,7 +4,16 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { STATION_COOKIE_NAME } from "@/lib/station-cookie";
-import { listStationsPage, searchStations, type StationStatusFilter } from "@/lib/data";
+import {
+  getStationAnalytics,
+  listCpuSpecs,
+  listDispensers,
+  listNozzlesByDispenserId,
+  listStationsPage,
+  searchStations,
+  type StationStatusFilter,
+} from "@/lib/data";
+import type { DateRangePreset } from "@/types";
 import type { StationOption } from "@/types";
 
 export async function setSelectedOutletId(outletId: string): Promise<void> {
@@ -64,4 +73,35 @@ export async function selectStationAndView(formData: FormData): Promise<void> {
   await setSelectedOutletId(outletId);
   revalidatePath("/", "layout");
   redirect("/");
+}
+
+/**
+ * Re-fetches station analytics for auto-refresh. Accepts the same inputs the
+ * dashboard server component resolves so the client can poll for fresh data.
+ */
+export async function refreshStationAnalytics(
+  outletId: string,
+  range: DateRangePreset,
+  start?: string,
+  end?: string,
+) {
+  return getStationAnalytics(outletId, range, start, end);
+}
+
+export async function refreshDispenserNozzles(dispenserId: string, outletId?: string) {
+  return listNozzlesByDispenserId(dispenserId, outletId);
+}
+
+export async function refreshDispensers(outletId?: string) {
+  const [dispensers, cpuSpecs] = await Promise.all([
+    listDispensers(outletId),
+    listCpuSpecs(undefined, undefined, outletId),
+  ]);
+  const softwareBySerial = new Map<string, string>();
+  for (const spec of cpuSpecs) {
+    if (spec.softwareVersion && !softwareBySerial.has(spec.serialNo)) {
+      softwareBySerial.set(spec.serialNo, spec.softwareVersion);
+    }
+  }
+  return { dispensers, softwareBySerial: Object.fromEntries(softwareBySerial) };
 }

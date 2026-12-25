@@ -19,5 +19,13 @@ export default async function Page({
     start,
     end,
   );
-  return <DashboardContent analytics={analytics} />;
+  return (
+    <DashboardContent
+      analytics={analytics}
+      outletId={outletId ?? ""}
+      range={(range ?? "alltime") as DateRangePreset}
+      start={start}
+      end={end}
+    />
+  );
 }

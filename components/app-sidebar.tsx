@@ -79,7 +79,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           </span>
           <span className="grid min-w-0 group-data-[collapsible=icon]:hidden">
             <span className="truncate text-sm font-semibold">Dover</span>
-            <span className="truncate text-xs text-muted-foreground">Station network</span>
+            {/* <span className="truncate text-xs text-muted-foreground">Station network</span> */}
           </span>
         </div>
         {state === "expanded" && <SidebarTrigger className="shrink-0" />}

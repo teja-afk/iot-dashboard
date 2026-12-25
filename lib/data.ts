@@ -47,7 +47,7 @@ interface TankDocument extends Document {
   retail_outlet_id?: string | number;
   tank_serial_no?: string | number;
   product?: string | number;
-  capacity?: number | string;
+  capacity?: string | number;
   atgProbeStatus?: string;
   cust_type?: string | number;
   ef?: string | Date;
@@ -60,12 +60,12 @@ interface TankTelemetryDocument extends Document {
   datetime?: string | Date;
   dts?: string | Date;
   atg_probe_status?: string;
-  fuel_level_liters?: number;
-  water_level_mm?: number;
-  water_level_liters?: number;
-  temperature?: number;
-  density?: number;
-  ullage_liters?: number;
+  fuel_level_liters?: string | number;
+  water_level_mm?: string | number;
+  water_level_liters?: string | number;
+  temperature?: string | number;
+  density?: string | number;
+  ullage_liters?: string | number;
 }
 
 interface DispenserDocument extends Document {
@@ -88,20 +88,34 @@ interface MpdMappingDocument extends Document {
 
 interface DispenserTelemetryDocument extends Document {
   retail_outlet?: string | number;
+  RetailOutlet?: string | number;
   serial_no?: string | number;
+  SerialNo?: string | number;
   du_sr_no?: string | number;
+  DuSrNo?: string | number;
   nza?: string | number;
+  Nza?: string | number;
   dua?: string | number;
+  Dua?: string | number;
   du_addr?: string | number;
-  amount?: number;
-  volume?: number;
-  unit_price?: number;
+  amount?: string | number;
+  Amount?: string | number;
+  volume?: string | number;
+  Volume?: string | number;
+  unit_price?: string | number;
+  UnitPrice?: string | number;
   receipt_no?: string | number;
+  ReceiptNo?: string | number;
   local_id?: string | number;
+  LocalId?: string | number;
   datetime?: string | Date;
+  DateTime?: string | Date;
   dts?: string | Date;
+  Dts?: string | Date;
   amount_totalizer?: string | number;
+  AmountTotalizer?: string | number;
   volume_totalizer?: string | number;
+  VolumeTotalizer?: string | number;
 }
 
 interface ReadErrorLogDocument extends Document {
@@ -136,7 +150,7 @@ interface AuthUserDocument extends Document {
   username?: string;
   password?: string;
   role?: string;
-  active?: boolean | number;
+  active?: string | boolean | number;
   ef?: string | Date;
   et?: string | Date;
 }
@@ -150,7 +164,7 @@ interface StationDocument extends Document {
   dealer_ro_name?: string;
   location?: string;
   pincode?: string;
-  activeStatus?: number | boolean;
+  activeStatus?: string | number | boolean;
   retail_outlet_id?: string | number;
 }
 
@@ -227,6 +241,26 @@ function numberOrNull(value: unknown): number | null {
   return null;
 }
 
+/**
+ * All collections now store every value as a string, so boolean flags such as
+ * `active` / `activeStatus` arrive as "true" / "1" / "false" / "0". Treat any
+ * of those truthy string forms (plus real booleans and nonzero numbers) as
+ * active so station and auth status checks keep working.
+ */
+function isTruthy(value: unknown): boolean {
+  if (typeof value === "boolean") return value;
+  if (typeof value === "number") return Number.isFinite(value) && value !== 0;
+  if (typeof value === "string") {
+    const normalized = value.trim().toLowerCase();
+    return normalized === "true" || normalized === "1" || normalized === "yes" || normalized === "on";
+  }
+  return false;
+}
+
+function activeStatusValues(): Array<string | number | boolean> {
+  return [true, 1, "true", "1", "yes", "on"];
+}
+
 function dateText(value: string | Date | undefined): string {
   if (!value) return "—";
   if (value instanceof Date) return value.toISOString();
@@ -250,25 +284,25 @@ function mapTankReading(document: TankTelemetryDocument): TankTelemetry {
 }
 
 function mapTransaction(document: DispenserTelemetryDocument): DispenserTransaction {
-  const serial = text(document.serial_no || document.du_sr_no, "Unknown dispenser");
-  const nozzle = text(document.nza, "Unknown nozzle");
-  const dua = text(document.dua ?? document.du_addr, "—");
-  const datetime = dateText(document.datetime ?? document.dts);
-  const receipt = text(document.receipt_no, text(document.local_id, "record"));
+  const serial = text(document.SerialNo ?? document.serial_no ?? document.DuSrNo ?? document.du_sr_no, "Unknown dispenser");
+  const nozzle = text(document.Nza ?? document.nza, "Unknown nozzle");
+  const dua = text(document.Dua ?? document.dua ?? document.du_addr, "—");
+  const datetime = dateText(document.DateTime ?? document.datetime ?? document.Dts ?? document.dts);
+  const receipt = text(document.ReceiptNo ?? document.receipt_no ?? document.LocalId ?? document.local_id, "record");
   return {
     id: `${serial}:${dua}:${nozzle}:${datetime}:${receipt}`,
-    retailOutletId: outletId(text(document.retail_outlet, DEFAULT_OUTLET_ID)),
+    retailOutletId: outletId(text(document.RetailOutlet ?? document.retail_outlet, DEFAULT_OUTLET_ID)),
     datetime,
     dispenserSerial: serial,
     nozzleNumber: nozzle,
     dua,
-    amount: numberOrNull(document.amount),
-    volume: numberOrNull(document.volume),
-    unitPrice: numberOrNull(document.unit_price),
-    receiptNumber: text(document.receipt_no),
-    localId: text(document.local_id),
-    amountTotalizer: text(document.amount_totalizer),
-    volumeTotalizer: text(document.volume_totalizer),
+    amount: numberOrNull(document.Amount ?? document.amount),
+    volume: numberOrNull(document.Volume ?? document.volume),
+    unitPrice: numberOrNull(document.UnitPrice ?? document.unit_price),
+    receiptNumber: text(document.ReceiptNo ?? document.receipt_no),
+    localId: text(document.LocalId ?? document.local_id),
+    amountTotalizer: text(document.AmountTotalizer ?? document.amount_totalizer),
+    volumeTotalizer: text(document.VolumeTotalizer ?? document.volume_totalizer),
   };
 }
 
@@ -342,7 +376,7 @@ function mapStation(document: StationDocument): StationRecord {
     location: document.location ?? "",
     pincode: document.pincode ?? "",
     retailOutletId: stationOutletId(document),
-    active: document.activeStatus === true || document.activeStatus === 1,
+    active: isTruthy(document.activeStatus),
     sapCustCode: text(document.sap_cust_code ?? document.sapCustCode),
   };
 }
@@ -534,7 +568,9 @@ async function loadDispenserTelemetry(
     // dispenser serial is the authoritative match for a specific dispenser.
     filter.$or = [
       { serial_no: { $in: serialValues } },
+      { SerialNo: { $in: serialValues } },
       { du_sr_no: { $in: serialValues } },
+      { DuSrNo: { $in: serialValues } },
     ];
   } else {
     // Match telemetry by outlet, and also by dispensers registered for the
@@ -542,7 +578,7 @@ async function loadDispenserTelemetry(
     // matching on dispenser serials keeps nozzle/dispenser data visible.
     const conditions: Filter<DispenserTelemetryDocument>[] = [];
     if (outletValues.length > 0) {
-      conditions.push({ retail_outlet: { $in: outletValues } });
+      conditions.push({ $or: [{ retail_outlet: { $in: outletValues } }, { RetailOutlet: { $in: outletValues } }] });
     }
     const dispenserDocs = await database
       .collection<DispenserDocument>("dispensers")
@@ -556,7 +592,9 @@ async function loadDispenserTelemetry(
       conditions.push({
         $or: [
           { serial_no: { $in: serialValues } },
+          { SerialNo: { $in: serialValues } },
           { du_sr_no: { $in: serialValues } },
+          { DuSrNo: { $in: serialValues } },
         ],
       });
     }
@@ -727,8 +765,8 @@ export async function listStationsPage(
   const statusFilter = status === "all"
     ? {}
     : status === "online"
-      ? { $or: [{ activeStatus: true }, { activeStatus: 1 }] }
-      : { $and: [{ activeStatus: { $ne: true } }, { activeStatus: { $ne: 1 } }] };
+      ? { $or: activeStatusValues().map((value) => ({ activeStatus: value })) }
+      : { $and: activeStatusValues().map((value) => ({ activeStatus: { $ne: value } })) };
   const total = await collection.countDocuments(statusFilter);
   const totalPages = Math.max(1, Math.ceil(total / safePageSize));
   const safePage = Math.min(Math.max(Math.trunc(page) || 1, 1), totalPages);
@@ -823,17 +861,14 @@ export async function countStations(): Promise<number> {
 export async function countStationsOnline(): Promise<number> {
   const database = await getMongoDatabase();
   return database.collection<StationDocument>("stations").countDocuments({
-    $or: [{ activeStatus: true }, { activeStatus: 1 }],
+    $or: activeStatusValues().map((value) => ({ activeStatus: value })),
   });
 }
 
 export async function countStationsOffline(): Promise<number> {
   const database = await getMongoDatabase();
   return database.collection<StationDocument>("stations").countDocuments({
-    $and: [
-      { activeStatus: { $ne: true } },
-      { activeStatus: { $ne: 1 } },
-    ],
+    $and: activeStatusValues().map((value) => ({ activeStatus: { $ne: value } })),
   });
 }
 
@@ -842,8 +877,8 @@ export async function listStationsByStatus(
 ): Promise<StationRecord[]> {
   const database = await getMongoDatabase();
   const filter = active
-    ? { $or: [{ activeStatus: true }, { activeStatus: 1 }] }
-    : { $and: [{ activeStatus: { $ne: true } }, { activeStatus: { $ne: 1 } }] };
+    ? { $or: activeStatusValues().map((value) => ({ activeStatus: value })) }
+    : { $and: activeStatusValues().map((value) => ({ activeStatus: { $ne: value } })) };
   const documents = await database
     .collection<StationDocument>("stations")
     .find(filter)
@@ -1115,14 +1150,14 @@ export async function getStationOverview(
   const telemetryFilter = dispenserSerials.length > 0
     ? {
         $or: [
-          { retail_outlet: { $in: outletValues } },
-          { serial_no: { $in: dispenserSerials } },
-          { du_sr_no: { $in: dispenserSerials } },
+          { $or: [{ retail_outlet: { $in: outletValues } }, { RetailOutlet: { $in: outletValues } }] },
+          { $or: [{ serial_no: { $in: dispenserSerials } }, { SerialNo: { $in: dispenserSerials } }] },
+          { $or: [{ du_sr_no: { $in: dispenserSerials } }, { DuSrNo: { $in: dispenserSerials } }] },
         ],
       }
     : {
         $or: [
-          { retail_outlet: { $in: outletValues } },
+          { $or: [{ retail_outlet: { $in: outletValues } }, { RetailOutlet: { $in: outletValues } }] },
           {},
         ],
       };
@@ -1186,9 +1221,9 @@ export async function getStationOverview(
 
   const observedNozzles = new Set(
     dispenserTelemetry.flatMap((record) => {
-      const serial = record.serial_no ?? record.du_sr_no;
-      const dua = record.dua ?? record.du_addr ?? "—";
-      return serial != null && record.nza != null ? [`${serial}:${dua}:${record.nza}`] : [];
+      const serial = record.SerialNo ?? record.serial_no ?? record.DuSrNo ?? record.du_sr_no;
+      const dua = record.Dua ?? record.dua ?? record.du_addr ?? "—";
+      return serial != null && (record.Nza ?? record.nza) != null ? [`${serial}:${dua}:${record.Nza ?? record.nza}`] : [];
     }),
   );
   const alerts: StationAlert[] = [];
@@ -1351,14 +1386,14 @@ export async function getStationAnalytics(
   const telemetryFilter = dispenserSerials.length > 0
     ? {
         $or: [
-          { retail_outlet: { $in: outletValues } },
-          { serial_no: { $in: dispenserSerials } },
-          { du_sr_no: { $in: dispenserSerials } },
+          { $or: [{ retail_outlet: { $in: outletValues } }, { RetailOutlet: { $in: outletValues } }] },
+          { $or: [{ serial_no: { $in: dispenserSerials } }, { SerialNo: { $in: dispenserSerials } }] },
+          { $or: [{ du_sr_no: { $in: dispenserSerials } }, { DuSrNo: { $in: dispenserSerials } }] },
         ],
       }
     : {
         $or: [
-          { retail_outlet: { $in: outletValues } },
+          { $or: [{ retail_outlet: { $in: outletValues } }, { RetailOutlet: { $in: outletValues } }] },
           {},
         ],
       };
@@ -1426,16 +1461,16 @@ export async function getStationAnalytics(
     hourExisting.amount += amount;
     hourlyMap.set(hourKey, hourExisting);
 
-    const serial = text(record.serial_no ?? record.du_sr_no, "Unknown dispenser");
+    const serial = text(record.SerialNo ?? record.serial_no ?? record.DuSrNo ?? record.du_sr_no, "Unknown dispenser");
     const dispenser = dispenserMap.get(serial) || { dispenserSerial: serial, transactions: 0, volume: 0, amount: 0 };
     dispenser.transactions += 1;
     dispenser.volume += volume;
     dispenser.amount += amount;
     dispenserMap.set(serial, dispenser);
 
-    const dua = text(record.dua ?? record.du_addr, "—");
-    const nozzleKey = `${serial}:${dua}:${text(record.nza, "Unknown nozzle")}`;
-    const nozzle = nozzleMap.get(nozzleKey) || { id: nozzleKey, dispenserSerial: serial, nozzleNumber: text(record.nza, "Unknown nozzle"), dua, transactions: 0, volume: 0, amount: 0 };
+    const dua = text(record.Dua ?? record.dua ?? record.du_addr, "—");
+    const nozzleKey = `${serial}:${dua}:${text(record.Nza ?? record.nza, "Unknown nozzle")}`;
+    const nozzle = nozzleMap.get(nozzleKey) || { id: nozzleKey, dispenserSerial: serial, nozzleNumber: text(record.Nza ?? record.nza, "Unknown nozzle"), dua, transactions: 0, volume: 0, amount: 0 };
     nozzle.transactions += 1;
     nozzle.volume += volume;
     nozzle.amount += amount;
@@ -1469,12 +1504,12 @@ export async function getStationAnalytics(
     .sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime())
     .slice(0, 5)
     .map(({ record }) => ({
-      dispenserSerial: text(record.serial_no ?? record.du_sr_no, "Unknown dispenser"),
-      nozzleNumber: text(record.nza, "Unknown nozzle"),
-      dua: text(record.dua ?? record.du_addr, "—"),
-      amount: numberOrNull(record.amount),
-      volume: numberOrNull(record.volume),
-      datetime: dateText(record.datetime ?? record.dts),
+      dispenserSerial: text(record.SerialNo ?? record.serial_no ?? record.DuSrNo ?? record.du_sr_no, "Unknown dispenser"),
+      nozzleNumber: text(record.Nza ?? record.nza, "Unknown nozzle"),
+      dua: text(record.Dua ?? record.dua ?? record.du_addr, "—"),
+      amount: numberOrNull(record.Amount ?? record.amount),
+      volume: numberOrNull(record.Volume ?? record.volume),
+      datetime: dateText(record.DateTime ?? record.datetime ?? record.Dts ?? record.dts),
     }));
 
   const tanksReporting = tanks.filter((tank) => latestTankTelemetry.has(String(tank.id))).length;
@@ -1590,9 +1625,9 @@ export async function getStationAnalytics(
 function observedNozzles(records: DispenserTelemetryDocument[]): number {
   const observed = new Set(
     records.flatMap((record) => {
-      const serial = record.serial_no ?? record.du_sr_no;
-      const dua = record.dua ?? record.du_addr ?? "—";
-      return serial != null && record.nza != null ? [`${serial}:${dua}:${record.nza}`] : [];
+      const serial = record.SerialNo ?? record.serial_no ?? record.DuSrNo ?? record.du_sr_no;
+      const dua = record.Dua ?? record.dua ?? record.du_addr ?? "—";
+      return serial != null && (record.Nza ?? record.nza) != null ? [`${serial}:${dua}:${record.Nza ?? record.nza}`] : [];
     }),
   );
   return observed.size;
@@ -1613,7 +1648,7 @@ function mapAuthUser(document: AuthUserDocument): AuthUser {
     id: String(document.id ?? document._id),
     username: text(document.username, "user"),
     role: (document.role as AuthUser["role"]) ?? "operator",
-    active: document.active !== false && document.active !== 0,
+    active: isTruthy(document.active),
   };
 }
 
@@ -1637,7 +1672,7 @@ export async function verifyAuthUser(
     .collection<AuthUserDocument>("auth_users")
     .findOne({ username: username });
   if (!document) return undefined;
-  if (document.active === false || document.active === 0) return undefined;
+  if (!isTruthy(document.active)) return undefined;
   const stored = text(document.password);
   const provided = hashPassword(password);
   if (stored !== provided) return undefined;

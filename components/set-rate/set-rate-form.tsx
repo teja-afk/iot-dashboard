@@ -110,7 +110,7 @@ export function SetRateForm({
         const rateNum = parseFloat(value)
         if (isNaN(rateNum)) return "Rate must be a valid number"
         if (rateNum <= 0) return "Rate must be greater than 0"
-        if (!/^\d+(\.\d{1,2})?$/.test(value.trim())) return "Rate must have up to 2 decimal places"
+        if (!/^\d+(\.\d{1,3})?$/.test(value.trim())) return "Rate must have up to 3 decimal places"
         break
       case "ro_area":
         if (!value.trim()) return "RO Area is required"
@@ -157,7 +157,7 @@ export function SetRateForm({
       Nza: formData.nozzle_number.trim(),
       Dua: formData.dua.trim(),
       Product: formData.product,
-      Rate: parseFloat(formData.rate),
+      Rate: formData.rate.trim(),
       RoArea: formData.ro_area.trim(),
       CreatedAt: new Date().toISOString(),
     }
@@ -180,7 +180,7 @@ export function SetRateForm({
           Nza: formData.nozzle_number.trim(),
           Dua: formData.dua.trim(),
           Product: formData.product,
-          Rate: parseFloat(formData.rate),
+          Rate: formData.rate.trim(),
           RoArea: formData.ro_area.trim(),
         }),
       })
@@ -242,16 +242,36 @@ export function SetRateForm({
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>Set Rate</CardTitle>
-          <CardDescription>
+          {/* <CardTitle>Set Rate</CardTitle> */}
+          {/* <CardDescription>
             {isLocked
               ? `Rate for nozzle ${formData.nozzle_number} (DUA ${formData.dua}) on dispenser ${formData.dispenser_sr_no}`
               : "Enter dispenser rate details for the selected station"}
-          </CardDescription>
+          </CardDescription> */}
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="ro_area">Retail Outlet Id <span className="text-red-500">*</span></Label>
+                <Input
+                  id="ro_area"
+                  placeholder="Enter RO area"
+                  value={formData.ro_area}
+                  onChange={(e) => handleChange("ro_area", e.target.value)}
+                  onBlur={() => handleBlur("ro_area")}
+                  className={errors.ro_area ? "border-red-500 focus-visible:ring-red-500" : ""}
+                  aria-invalid={!!errors.ro_area}
+                  aria-describedby={errors.ro_area ? "ro_area-error" : undefined}
+                  disabled={isSubmitting || isLocked}
+                />
+                {errors.ro_area && (
+                  <p id="ro_area-error" className="text-sm text-red-500" role="alert">
+                    {errors.ro_area}
+                  </p>
+                )}
+              </div>
+
               <div className="space-y-2">
                 <Label htmlFor="dispenser_sr_no">Dispenser Serial No. <span className="text-red-500">*</span></Label>
                 <Input
@@ -273,7 +293,7 @@ export function SetRateForm({
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="nozzle_number">Nozzle Number (nza) <span className="text-red-500">*</span></Label>
+                <Label htmlFor="nozzle_number">NZA <span className="text-red-500">*</span></Label>
                 <Input
                   id="nozzle_number"
                   placeholder="e.g. 1"
@@ -293,7 +313,7 @@ export function SetRateForm({
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="dua">Dispenser Unit Address (dua) <span className="text-red-500">*</span></Label>
+                <Label htmlFor="dua">DUA <span className="text-red-500">*</span></Label>
                 <Input
                   id="dua"
                   placeholder="e.g. 41"
@@ -347,7 +367,7 @@ export function SetRateForm({
                   id="rate"
                   type="text"
                   inputMode="decimal"
-                  placeholder="Enter rate (e.g., 98.50)"
+                  placeholder="Enter rate (e.g., 113.50)"
                   value={formData.rate}
                   onChange={(e) => handleChange("rate", e.target.value)}
                   onBlur={() => handleBlur("rate")}
@@ -361,32 +381,14 @@ export function SetRateForm({
                     {errors.rate}
                   </p>
                 )}
-                <p className="text-xs text-muted-foreground">Up to 2 decimal places</p>
+                <p className="text-xs text-muted-foreground">Up to 3 decimal places</p>
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="ro_area">RO Area <span className="text-red-500">*</span></Label>
-                <Input
-                  id="ro_area"
-                  placeholder="Enter RO area"
-                  value={formData.ro_area}
-                  onChange={(e) => handleChange("ro_area", e.target.value)}
-                  onBlur={() => handleBlur("ro_area")}
-                  className={errors.ro_area ? "border-red-500 focus-visible:ring-red-500" : ""}
-                  aria-invalid={!!errors.ro_area}
-                  aria-describedby={errors.ro_area ? "ro_area-error" : undefined}
-                  disabled={isSubmitting || isLocked}
-                />
-                {errors.ro_area && (
-                  <p id="ro_area-error" className="text-sm text-red-500" role="alert">
-                    {errors.ro_area}
-                  </p>
-                )}
-              </div>
+              
             </div>
 
             <div className="flex gap-4 pt-4">
-              <Button type="submit" disabled={isSubmitting} className="min-w-[160px]">
+              <Button type="submit" disabled={isSubmitting} className="min-w-40">
                 {isSubmitting ? (
                   <>
                     <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />
@@ -401,7 +403,7 @@ export function SetRateForm({
                   type="button"
                   variant="outline"
                   onClick={handleCopyJson}
-                  className="min-w-[160px]"
+                  className="min-w-40"
                 >
                   <CheckCircle2Icon className="mr-2 h-4 w-4" />
                   Copy JSON

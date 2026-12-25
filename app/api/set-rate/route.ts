@@ -42,40 +42,35 @@ export async function POST(request: NextRequest) {
       )
     }
     console.log("Parsed body:", body)
-    const {
-      DispenserSrNo, Nza, Dua, Product, Rate, RoArea,
-      dispenser_sr_no, nozzle_number, nozzle_id, dua, product, rate, ro_area,
-    } = body
+    const { dispenser_sr_no, nozzle_number, dua, nozzle_id, product, rate, ro_area } = body
 
-    const dispenserSrNo = DispenserSrNo ?? dispenser_sr_no
-    const productValue = Product ?? product
-    const rateValue = Rate ?? rate
-    const roArea = RoArea ?? ro_area
-    const nza = Nza ?? nozzle_id ?? nozzle_number
-    const duaValue = Dua ?? dua
-
-    if (!dispenserSrNo || !productValue || rateValue === undefined || !roArea) {
+    if (!dispenser_sr_no || !product || rate === undefined || !ro_area) {
       return NextResponse.json(
         { success: false, message: "All fields are required" },
         { status: 400 }
       )
     }
 
+    // nozzle_id carries only the NZA value; dua is a separate field.
+    const nza =
+      (typeof nozzle_id === "string" && nozzle_id.trim()) ||
+      (typeof nozzle_number === "string" ? nozzle_number.trim() : "")
+    const resolvedDua = (typeof dua === "string" && dua.trim()) || ""
     if (!nza) {
       return NextResponse.json(
-        { success: false, message: "Nozzle number (Nza) is required" },
+        { success: false, message: "Nozzle number (nza) is required" },
         { status: 400 }
       )
     }
 
-    if (typeof rateValue !== "number" || rateValue <= 0) {
+    if (typeof rate !== "number" || rate <= 0) {
       return NextResponse.json(
         { success: false, message: "Rate must be a positive number" },
         { status: 400 }
       )
     }
 
-    if (!/^\d+(\.\d{1,2})?$/.test(rateValue.toString())) {
+    if (!/^\d+(\.\d{1,2})?$/.test(rate.toString())) {
       return NextResponse.json(
         { success: false, message: "Rate must have up to 2 decimal places" },
         { status: 400 }
@@ -86,15 +81,14 @@ export async function POST(request: NextRequest) {
     const collection = database.collection("SetRate")
 
     const now = new Date().toISOString()
-    const duaValueStr = typeof duaValue === "string" ? duaValue.trim() : ""
 
     const document = {
-      DispenserSrNo: String(dispenserSrNo).trim(),
-      Nza: String(nza).trim(),
-      Dua: duaValueStr,
-      Product: productValue,
-      Rate: parseFloat(rateValue.toFixed(2)),
-      RoArea: String(roArea).trim(),
+      DispenserSrNo: dispenser_sr_no.trim(),
+      Nza: nza,
+      Dua: resolvedDua,
+      product,
+      Rate: parseFloat(rate.toFixed(2)),
+      RoArea: ro_area.trim(),
       CreatedAt: now,
       UpdatedAt: now,
     }

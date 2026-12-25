@@ -68,14 +68,16 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    if (typeof densityValue !== "number" || densityValue <= 0) {
+    const densityNum = Number(densityValue)
+
+    if (!Number.isFinite(densityNum) || densityNum <= 0) {
       return NextResponse.json(
         { success: false, message: "Density must be a positive number" },
         { status: 400 }
       )
     }
 
-    if (!/^\d+(\.\d{1,4})?$/.test(densityValue.toString())) {
+    if (!/^\d+(\.\d{1,4})?$/.test(densityNum.toString())) {
       return NextResponse.json(
         { success: false, message: "Density must have up to 4 decimal places" },
         { status: 400 }
@@ -92,8 +94,8 @@ export async function POST(request: NextRequest) {
       DispenserSrNo: String(dispenserSrNo).trim(),
       Nza: String(nza).trim(),
       Dua: duaValueStr,
-      Product: productValue,
-      Density: parseFloat(densityValue.toFixed(4)),
+      Product: String(productValue),
+      Density: densityNum.toFixed(4),
       RoArea: String(roArea).trim(),
       CreatedAt: now,
       UpdatedAt: now,

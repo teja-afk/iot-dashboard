@@ -10,10 +10,13 @@ import {
   CheckCircle2,
   Fuel,
   LayoutDashboard,
+  RefreshCw,
   TrendingUp,
   TrendingDown,
 } from "lucide-react";
-import type { StationAnalytics } from "@/types";
+import { useEffect, useRef, useState } from "react";
+import type { StationAnalytics, DateRangePreset } from "@/types";
+import { refreshStationAnalytics } from "@/lib/station-actions";
 import {
   DispensersChart,
   TankCompositionChart,
@@ -186,9 +189,48 @@ export function RecentTransactions({
   );
 }
 
-export function DashboardPage({ analytics }: { analytics: StationAnalytics }) {
-  const station = analytics.station;
-  const { totals, daily, hourly, dispensers, tanks, health, activeDispensers, comparison, nozzleMetrics } = analytics;
+export function DashboardPage({
+  analytics,
+  outletId,
+  range,
+  start,
+  end,
+}: {
+  analytics: StationAnalytics;
+  outletId: string;
+  range: string;
+  start?: string;
+  end?: string;
+}) {
+  const [analyticsData, setAnalyticsData] = useState<StationAnalytics>(analytics);
+  const station = analyticsData.station;
+  const { totals, daily, hourly, dispensers, tanks, health, activeDispensers, comparison, nozzleMetrics } = analyticsData;
+
+  const [refreshIntervalSec, setRefreshIntervalSec] = useState(0);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+    if (refreshIntervalSec > 0 && outletId) {
+      intervalRef.current = setInterval(async () => {
+        try {
+          const fresh = await refreshStationAnalytics(outletId, range as DateRangePreset, start, end);
+          if (fresh) setAnalyticsData(fresh);
+        } catch {
+          // swallow refresh errors; next tick will retry
+        }
+      }, refreshIntervalSec * 1000);
+    }
+    return () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+    };
+  }, [refreshIntervalSec, outletId, range, start, end]);
 
   return (
     <PageShell>
@@ -209,6 +251,34 @@ export function DashboardPage({ analytics }: { analytics: StationAnalytics }) {
               </span>
             </div>
             <DateRangeFilter />
+            <div className="flex items-center gap-2 rounded-full border border-[#cde4dd] bg-white px-2.5 py-1 text-[10px] font-medium shadow-sm sm:text-xs">
+              <label className="flex items-center gap-1 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={refreshIntervalSec > 0}
+                  onChange={(e) => {
+                    if (e.target.checked) setRefreshIntervalSec(30);
+                    else setRefreshIntervalSec(0);
+                  }}
+                  className="size-3.5 rounded border-[#dce9e5] text-[#16806c] focus:ring-[#16806c]"
+                />
+                <span className="text-slate-500">Auto-refresh</span>
+              </label>
+              <select
+                value={refreshIntervalSec}
+                onChange={(e) => setRefreshIntervalSec(Number(e.target.value))}
+                className="rounded-md border border-[#dce4dd] bg-white px-2 py-1 text-[10px] font-medium focus-visible:ring-2 focus-visible:ring-[#16806c] outline-none"
+              >
+                <option value={0}>Off</option>
+                <option value={5}>5s</option>
+                <option value={10}>10s</option>
+                <option value={30}>30s</option>
+                <option value={60}>60s</option>
+              </select>
+              {refreshIntervalSec > 0 && (
+                <RefreshCw className="size-3.5 animate-spin text-[#16806c]" aria-hidden="true" />
+              )}
+            </div>
           </div>
         </div>
 
@@ -265,20 +335,20 @@ export function DashboardPage({ analytics }: { analytics: StationAnalytics }) {
         </section>
 
         <section className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4 lg:gap-3">
-          <DispensersChart dispensers={analytics.dispenserMetrics} />
+          <DispensersChart dispensers={analyticsData.dispenserMetrics} />
           {nozzleMetrics && nozzleMetrics.length > 0 ? (
             <NozzlesChart nozzles={nozzleMetrics} />
           ) : (
-            <DispensersChart dispensers={analytics.dispenserMetrics} />
+            <DispensersChart dispensers={analyticsData.dispenserMetrics} />
           )}
           <TankCompositionChart tanks={tanks} />
           <div className="flex flex-col h-full">
-            <AlertsList alerts={analytics.alerts} />
+            <AlertsList alerts={analyticsData.alerts} />
           </div>
         </section>
 
         <section>
-          <RecentTransactions transactions={analytics.recentTransactions} />
+          <RecentTransactions transactions={analyticsData.recentTransactions} />
         </section>
     </PageShell>
   );
